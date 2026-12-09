@@ -1,0 +1,262 @@
+{
+  "tag": "coursework-hg001-v1",
+  "files": [
+    {
+      "project": "SeqMap",
+      "name": "HG001.bam",
+      "size": 20099863757,
+      "sha256": "2dcd0644ecbd326064aa4c36e38bd6a9ffe3fb7bd083dfc312310a7dedb71eb1",
+      "assets": [
+        {
+          "name": "SeqMap.HG001.bam.zip.001",
+          "offset": 0,
+          "size": 536870912,
+          "sha256": "d6b0aaf137e1eebe26f9bc16ea7121189ef0bb223466e8f53650b7538ca1751e"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.002",
+          "offset": 536870912,
+          "size": 536870912,
+          "sha256": "aef84a1e31077679b7a1db7c94ff220495d59a541d87d5698aba611839d6b02d"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.003",
+          "offset": 1073741824,
+          "size": 536870912,
+          "sha256": "32cf9dfe069c7758b21bbe0cfe232faec1744db2cfca8c79c4b8777129a60561"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.004",
+          "offset": 1610612736,
+          "size": 536870912,
+          "sha256": "1d225acac4719f98499876ebcb17de02396f1f5847a56a6f710063a5df707828"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.005",
+          "offset": 2147483648,
+          "size": 536870912,
+          "sha256": "59ef425c1a3ad042ad8a90dc6675a610d0eadf37f7cecef8cc6ab2d267c195c3"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.006",
+          "offset": 2684354560,
+          "size": 536870912,
+          "sha256": "0dbbd6aa8b63d11eee847b68935d1d582163acd46e9aed5eeb6fb87f79210514"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.007",
+          "offset": 3221225472,
+          "size": 536870912,
+          "sha256": "b1c18492209099d4ea628bc8856bb1b4650361c9a47888405fbb835f9df0b6a8"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.008",
+          "offset": 3758096384,
+          "size": 536870912,
+          "sha256": "dcefa90fd7509ea6d144c0d7bb4263d82e278e73c693e8b7a632ff49ec25ee02"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.009",
+          "offset": 4294967296,
+          "size": 536870912,
+          "sha256": "da0e46f0c782a72be2fb90f80509e3c49b23c7b26bae3fc61f82c8a9b5eae008"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.010",
+          "offset": 4831838208,
+          "size": 536870912,
+          "sha256": "522354aecfc774298eac625ccf3fe30dab29bce4f6f4f7620bb48b9b846e6682"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.011",
+          "offset": 5368709120,
+          "size": 536870912,
+          "sha256": "52b12081f5b56b7f74b48d949479c867ed065127f6622f683a49deba48613893"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.012",
+          "offset": 5905580032,
+          "size": 536870912,
+          "sha256": "61ce3e5bd7fb1ae8fd41763e3d842c3a62561a91f124a2120b2f74788e816987"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.013",
+          "offset": 6442450944,
+          "size": 536870912,
+          "sha256": "1b2bafdf9d98735bab4811d4446914639b8ed28b217874c43125a02147ab755c"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.014",
+          "offset": 6979321856,
+          "size": 536870912,
+          "sha256": "4ba88c9bee5cef2bc31c034a2e11ccce12a2124c5a5c9d2b820292a30a816867"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.015",
+          "offset": 7516192768,
+          "size": 536870912,
+          "sha256": "7f60ac0e5a7089ca58da040816b6dd2479b5a3a42316ff29e23adaf2f4156907"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.016",
+          "offset": 8053063680,
+          "size": 536870912,
+          "sha256": "8d30541d6c0ce2d38398a33b7531e49b6e8f5eb158d0422266434b93da44258e"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.017",
+          "offset": 8589934592,
+          "size": 536870912,
+          "sha256": "6d0a507e77a4b221ae199529f5bcd5e6fcc676a47a59b51c9d8460dea8fa91e0"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.018",
+          "offset": 9126805504,
+          "size": 536870912,
+          "sha256": "3375d03f262e591e832c9222cc47fb77b480004719b1c30cb816093a6882e050"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.019",
+          "offset": 9663676416,
+          "size": 536870912,
+          "sha256": "aae0dafbae0d3a38852959ade7c6135e0bce71406501c492b04262e948423949"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.020",
+          "offset": 10200547328,
+          "size": 536870912,
+          "sha256": "d535982de38ea0df1fca7de0bf008fbdca7fce747e63b1d4b42345315cdb413d"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.021",
+          "offset": 10737418240,
+          "size": 536870912,
+          "sha256": "4a8e857cddb8c9272d8eb27ffa1418fc88486d600a67a66768d7a3278873ea6a"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.022",
+          "offset": 11274289152,
+          "size": 536870912,
+          "sha256": "70b6a1e716f2ef5ce73b426d924078282cb4a49fe49c302df4d0c6ea4c0ebc97"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.023",
+          "offset": 11811160064,
+          "size": 536870912,
+          "sha256": "d6ff36295326df54324a3a4be17fd5c0375b58ef7db14a45b50102baf01d95bf"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.024",
+          "offset": 12348030976,
+          "size": 536870912,
+          "sha256": "8af25f622b571049685804a1a9daa64c409d72fe5c40d806c5ca113cf6722167"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.025",
+          "offset": 12884901888,
+          "size": 536870912,
+          "sha256": "144cbdf299202f9d899aefb8e341014d2e37d586288132299416abead7d4e8c1"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.026",
+          "offset": 13421772800,
+          "size": 536870912,
+          "sha256": "5b2c6679e0f7ab2b25fac72f9c3b7e9ce3081b0793374bc11827bf7a63897e9b"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.027",
+          "offset": 13958643712,
+          "size": 536870912,
+          "sha256": "af6685c153d19f60997462e5fb4ca53e8e6dc22bf4d4c626bf4a2f01470e8f57"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.028",
+          "offset": 14495514624,
+          "size": 536870912,
+          "sha256": "0901f732ec72c93a5dba7c63f18b91137117dceabdda28887e22a2501bd5afef"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.029",
+          "offset": 15032385536,
+          "size": 536870912,
+          "sha256": "e5bf821d505b5bd17a25d368ae5274b07b22750d845de78c0efed84ee933ec85"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.030",
+          "offset": 15569256448,
+          "size": 536870912,
+          "sha256": "3c9d53113298b025ff9e28c50a6963fd1c4c3fb161deb7804ba7af8b5708155a"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.031",
+          "offset": 16106127360,
+          "size": 536870912,
+          "sha256": "f1a7ec1111a132e7b33041e3fb53c6f4ce84315c6fdc01b2cfca9f2fc9ce8494"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.032",
+          "offset": 16642998272,
+          "size": 536870912,
+          "sha256": "decefe3d322a93f622a20f21de86dc2456693f238bb0634348c49bac9fff3776"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.033",
+          "offset": 17179869184,
+          "size": 536870912,
+          "sha256": "ff3fd7a2fd0869cde9ca8d6afa6bb549bcbb34fc46eb779ba0745f12fa4b0f87"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.034",
+          "offset": 17716740096,
+          "size": 536870912,
+          "sha256": "98bf8c2c6e2dc02ef636f3069d601b6911ea1d6bc22c34d016d456500cebc212"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.035",
+          "offset": 18253611008,
+          "size": 536870912,
+          "sha256": "7f3231727560a86cbc4645a9141de020a81ee0a3577e5b335d1ac95629328545"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.036",
+          "offset": 18790481920,
+          "size": 536870912,
+          "sha256": "1bb8c82d0eb9779a47aa3e2655495c5829e60e034b7cea15c786b3e73bf99140"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.037",
+          "offset": 19327352832,
+          "size": 536870912,
+          "sha256": "3d95215c097c43e9707a73a8f45acee140f84a0a7474cb95486740c6186584ee"
+        },
+        {
+          "name": "SeqMap.HG001.bam.zip.038",
+          "offset": 19864223744,
+          "size": 235640245,
+          "sha256": "979170b95a176b32d4de8c557b98f5c0b2cd67704dcc69a3f80a42524e57cc39"
+        }
+      ],
+      "archive": {
+        "format": "zip-store",
+        "size": 20099863989,
+        "header_hex": "504b03042d0000080000000021003f1abad8ffffffffffffffff0900140048473030312e62616d01001000cd940bae04000000cd940bae04000000",
+        "trailer_hex": "504b01022d032d0000080000000021003f1abad8ffffffffffffffff090014000000000000000000a4810000000048473030312e62616d01001000cd940bae04000000cd940bae04000000504b06062c000000000000002d032d000000000000000000010000000000000001000000000000004b0000000000000008950bae04000000504b06070000000053950bae0400000001000000504b050600000000010001004b000000ffffffff0000",
+        "sha256": "645a6ae7ca6b92298c0096596e1d9a2f444d975b88dac5067e39892802b0e2ae"
+      }
+    },
+    {
+      "project": "SeqMap",
+      "name": "HG001.variants.vcf.gz",
+      "size": 68198403,
+      "sha256": "a518c6184e21aeacfe5e3219d9ce20e1bd7cc9c2e2c1e5b9785770b11f470184",
+      "assets": [
+        {
+          "name": "SeqMap.HG001.variants.vcf.gz",
+          "offset": 0,
+          "size": 68198403,
+          "sha256": "a518c6184e21aeacfe5e3219d9ce20e1bd7cc9c2e2c1e5b9785770b11f470184"
+        }
+      ]
+    }
+  ]
+}

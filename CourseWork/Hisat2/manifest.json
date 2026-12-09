@@ -1,0 +1,340 @@
+{
+  "tag": "coursework-hg001-v1",
+  "files": [
+    {
+      "project": "Hisat2",
+      "name": "HG001.bam",
+      "size": 27080551348,
+      "sha256": "4ca5acd5022bb63627a5dca287977766fd40ee480cb7863b37f6258d7cc181b9",
+      "assets": [
+        {
+          "name": "Hisat2.HG001.bam.zip.001",
+          "offset": 0,
+          "size": 536870912,
+          "sha256": "294cdc1f147c8d6bef7b491093f9932155c68d3182a1c3897f5303bcc4cad378"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.002",
+          "offset": 536870912,
+          "size": 536870912,
+          "sha256": "9a958d5b23987a957fe318220b9f6f71b0d9eedcb77e59fe3c4147f1ddba52d0"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.003",
+          "offset": 1073741824,
+          "size": 536870912,
+          "sha256": "e75d5e26290f3f71b266174363c63d812dc9e65de1e93b745b792943e579733e"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.004",
+          "offset": 1610612736,
+          "size": 536870912,
+          "sha256": "f9491b490507113fcd8cf08979f93a4302d7c1756f1d2735688e855d8342d0d2"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.005",
+          "offset": 2147483648,
+          "size": 536870912,
+          "sha256": "03ec1369f451331569e5edf3d94114f055b526f496e15302bcc628564b636397"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.006",
+          "offset": 2684354560,
+          "size": 536870912,
+          "sha256": "86b737eab0b424dc0e84c456f976956a1dc0ca5c8663e7d08485d3decc0212ed"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.007",
+          "offset": 3221225472,
+          "size": 536870912,
+          "sha256": "b1544dd0a81f72b2876dfc7cd02d3425a02dc4a6a25705942167056a9726a137"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.008",
+          "offset": 3758096384,
+          "size": 536870912,
+          "sha256": "ee1e0dbf2587ac22e6692cee7db860a27604cec88e62706ebf5dfe42dc21f6aa"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.009",
+          "offset": 4294967296,
+          "size": 536870912,
+          "sha256": "637ed0785a08832f41c6a46640d62f80cc65fe6f9a449e447348b3eb7627e132"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.010",
+          "offset": 4831838208,
+          "size": 536870912,
+          "sha256": "e46e05108447ae22d43ddb1f70aeb34c9ae36cbde109a55a40d1167a587b7f3c"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.011",
+          "offset": 5368709120,
+          "size": 536870912,
+          "sha256": "53415afc846a69525ec0d651528e56c0c553ea07323e9502f34b637d976e78cd"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.012",
+          "offset": 5905580032,
+          "size": 536870912,
+          "sha256": "09a0271791ccdb61eb4cb6ba48f7cfe628cf0e083d5a9445cb46247eac7438a4"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.013",
+          "offset": 6442450944,
+          "size": 536870912,
+          "sha256": "da0d70656f6e6ab4ff35e016a563c596bdcb0447dd50b4f2a3ceee4cded4e173"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.014",
+          "offset": 6979321856,
+          "size": 536870912,
+          "sha256": "e149e719846564b8cf293d8db210178261a63c2b9df4cb3c377242a5e7d4130d"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.015",
+          "offset": 7516192768,
+          "size": 536870912,
+          "sha256": "3fbafe9a975bbce6052e4619ef1994b052a9468e0f4de606f8156dc74185e411"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.016",
+          "offset": 8053063680,
+          "size": 536870912,
+          "sha256": "aed3be12ea05bfd5fe21d691396572bd27f1387a82fdeafb4258058996c372d7"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.017",
+          "offset": 8589934592,
+          "size": 536870912,
+          "sha256": "7a0f80655340fba067f1d6d4c16c65341b5369ebd736f8c1e83198c415f89911"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.018",
+          "offset": 9126805504,
+          "size": 536870912,
+          "sha256": "cdb8deb18addc77d540cbea0640ab84d3f2e1368551bee13d2f216898de04675"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.019",
+          "offset": 9663676416,
+          "size": 536870912,
+          "sha256": "eb22e0c8a04c26197ebdc08b2a7ec6e699c8b2754988a2e41d1fe3d0c22e529e"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.020",
+          "offset": 10200547328,
+          "size": 536870912,
+          "sha256": "6054f7c40a3dc25ea4bd86f766de77fad068f122b6cd1e5239a3b2b3a34d3826"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.021",
+          "offset": 10737418240,
+          "size": 536870912,
+          "sha256": "84c36139378625459d0163401d9469aabcdc5e8f0ba9d9c902775b4e974fe249"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.022",
+          "offset": 11274289152,
+          "size": 536870912,
+          "sha256": "dc2a905bae7f27616c85057bc8920044b09b44ed9d88bae08fbd896d1c186dec"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.023",
+          "offset": 11811160064,
+          "size": 536870912,
+          "sha256": "5927792f671fd2bc78ff24263d164e88f046d031c776a14a4f3907971d3bac9b"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.024",
+          "offset": 12348030976,
+          "size": 536870912,
+          "sha256": "8565fbe6cc875248540e1b9413fa8e3b4290a5a8f6e226b6b614a2375a46d5e7"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.025",
+          "offset": 12884901888,
+          "size": 536870912,
+          "sha256": "b6303d741bc90c5831bcf16716c47a304a0369f9143535ba452c85fcc7494a9a"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.026",
+          "offset": 13421772800,
+          "size": 536870912,
+          "sha256": "59ca8d7259e911085fdda10bfe43aeb136a898b26f677cfe97b0ec7bd4496c81"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.027",
+          "offset": 13958643712,
+          "size": 536870912,
+          "sha256": "e784f5c09d036f17b641837c139f88f00590e3ecbd4bb02ee7bafe82ef4df23a"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.028",
+          "offset": 14495514624,
+          "size": 536870912,
+          "sha256": "6c11ccad798a497e851be55a3fa7476cdb3bb0e5b52fa8725bf29acde2451b42"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.029",
+          "offset": 15032385536,
+          "size": 536870912,
+          "sha256": "0e3db7cfabfad4056010045874eb258322d832eea6f4a8126fb862a6411b9b6e"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.030",
+          "offset": 15569256448,
+          "size": 536870912,
+          "sha256": "589ad65ab9a6418a9c398ccd0ce96321d4c6058b94ff733d5bde710dde2520f1"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.031",
+          "offset": 16106127360,
+          "size": 536870912,
+          "sha256": "1f0726f2678554c19116abc1c6378cacfcd0b55060be5462bf6bb6d3a554524a"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.032",
+          "offset": 16642998272,
+          "size": 536870912,
+          "sha256": "0797dd62098a418b97a3392f644b0403c25dddf36c2f7373e24edb3fdf00c492"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.033",
+          "offset": 17179869184,
+          "size": 536870912,
+          "sha256": "b9c7f252c680a4ab11e03a71f680554b28826dc0d77e03bea255226cab8c7f70"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.034",
+          "offset": 17716740096,
+          "size": 536870912,
+          "sha256": "33eaa1425cd50891e7ffd83de23aee3bd02643978517f5efcc86f1012b720af2"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.035",
+          "offset": 18253611008,
+          "size": 536870912,
+          "sha256": "328c82d499864cbf0327533cc8df8f31180a7c4a25379346db3a679f0ee07975"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.036",
+          "offset": 18790481920,
+          "size": 536870912,
+          "sha256": "1de447095e0069ea80ab614495240539a0feee90f6fe8e92cc96b849d7884e5d"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.037",
+          "offset": 19327352832,
+          "size": 536870912,
+          "sha256": "2b5539041bc705d1c43a15b891c7c04d76f4780b43ad70d63fa272502a2a36da"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.038",
+          "offset": 19864223744,
+          "size": 536870912,
+          "sha256": "54304707482a421c3e17e4df7f6abfafd72b3273fec85df61f0422cd054071b2"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.039",
+          "offset": 20401094656,
+          "size": 536870912,
+          "sha256": "4f683055942a3b6bf9cdc713d96bec8766e88f891ddb197168a2a1d3b456c6b8"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.040",
+          "offset": 20937965568,
+          "size": 536870912,
+          "sha256": "500c51cf4ab547f500e09a2198b4c10ebe8372019c625df58c6465aefd0b3e29"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.041",
+          "offset": 21474836480,
+          "size": 536870912,
+          "sha256": "11e6cb58dd9a9fdeb29ddb34a2871fbfd888b42d7fa6480fe9dd906f2da0db4f"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.042",
+          "offset": 22011707392,
+          "size": 536870912,
+          "sha256": "8a90d666877470382c1283a4e42d6b7d1485df12609a3dac5bf34191e31b8d42"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.043",
+          "offset": 22548578304,
+          "size": 536870912,
+          "sha256": "628b47e9983611df790ced4202d90254ee32de33bf8c7cec3ba076a25e8f3cdf"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.044",
+          "offset": 23085449216,
+          "size": 536870912,
+          "sha256": "8919ed07f18bbb7777ca432916a81194e102ec91abefc3784417d657a22dbc15"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.045",
+          "offset": 23622320128,
+          "size": 536870912,
+          "sha256": "042e3a7d6a8d0b689b7527cc16c523d8715da272cb8390f3edaaf1f07798fd19"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.046",
+          "offset": 24159191040,
+          "size": 536870912,
+          "sha256": "dd4d8b059f56603cf734a3404cdcc8cc316b48a94399fb7eedc18d0c8deadb46"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.047",
+          "offset": 24696061952,
+          "size": 536870912,
+          "sha256": "6aa5fb30d17fde527fc3069e86d3bad0661eb578c2728f6e5a5485f7f74b031d"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.048",
+          "offset": 25232932864,
+          "size": 536870912,
+          "sha256": "ec424e5172bec8b25d154cd09d9862271ddea6092faf5dff2e6c764aa0b83851"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.049",
+          "offset": 25769803776,
+          "size": 536870912,
+          "sha256": "0bc7eab658cebf63bbe2ad0a61dff53723abe13c9b59af0f1ce962e87d7e3889"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.050",
+          "offset": 26306674688,
+          "size": 536870912,
+          "sha256": "aebc006488f74eec034b69ddf4e04562b157fff4e5e3d6161c7c4871474d7f6f"
+        },
+        {
+          "name": "Hisat2.HG001.bam.zip.051",
+          "offset": 26843545600,
+          "size": 237005980,
+          "sha256": "aa4df173bf2e480da201a73360bb0fc8041365f010993f8a6c2dee02e8a9524c"
+        }
+      ],
+      "archive": {
+        "format": "zip-store",
+        "size": 27080551580,
+        "header_hex": "504b03042d000008000000002100867d205cffffffffffffffff0900140048473030312e62616d01001000b46b204e06000000b46b204e06000000",
+        "trailer_hex": "504b01022d032d000008000000002100867d205cffffffffffffffff090014000000000000000000a4810000000048473030312e62616d01001000b46b204e06000000b46b204e06000000504b06062c000000000000002d032d000000000000000000010000000000000001000000000000004b00000000000000ef6b204e06000000504b0607000000003a6c204e0600000001000000504b050600000000010001004b000000ffffffff0000",
+        "sha256": "53b63a01207d523f6ba8d6d379b5a88be1377b8f855f5aeab0dad7ba0c3ce9a7"
+      }
+    },
+    {
+      "project": "Hisat2",
+      "name": "HG001.variants.vcf.gz",
+      "size": 376964021,
+      "sha256": "528e1dadd35fad820851531b2bb73d992581a48024d83644b31d938b9836a7d9",
+      "assets": [
+        {
+          "name": "Hisat2.HG001.variants.vcf.gz",
+          "offset": 0,
+          "size": 376964021,
+          "sha256": "528e1dadd35fad820851531b2bb73d992581a48024d83644b31d938b9836a7d9"
+        }
+      ]
+    }
+  ]
+}
