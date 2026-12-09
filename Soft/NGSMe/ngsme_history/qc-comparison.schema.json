@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ngsme:qc-comparison:1.0.0",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "relationship",
+    "metrics",
+    "tables",
+    "goals"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "relationship": {
+      "type": "object",
+      "required": [
+        "kind",
+        "processing_step_id",
+        "description"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "descriptive",
+            "before_after"
+          ]
+        },
+        "processing_step_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "metrics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "before",
+          "after",
+          "unit",
+          "scope",
+          "source",
+          "method",
+          "comparability",
+          "missing_reason",
+          "delta",
+          "delta_unit",
+          "assessment",
+          "interpretation"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "before": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "after": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "source": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "method": {
+            "type": "string"
+          },
+          "comparability": {
+            "enum": [
+              "comparable",
+              "caution",
+              "unavailable"
+            ]
+          },
+          "missing_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delta": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "delta_unit": {
+            "type": "string"
+          },
+          "assessment": {
+            "enum": [
+              "positive",
+              "negative",
+              "ambiguous",
+              "info"
+            ]
+          },
+          "interpretation": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "tables": {
+      "type": "object"
+    },
+    "goals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["operation", "read", "outcome", "explanation"],
+        "properties": {
+          "operation": {"enum": ["QUALITY_TRIMMING", "ADAPTER_TRIMMING", "N_FILTERING"]},
+          "read": {"enum": ["SE", "R1", "R2"]},
+          "outcome": {"enum": ["unavailable", "signal_persists", "signal_not_detected"]},
+          "explanation": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

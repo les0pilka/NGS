@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "directory": "/home/user/projects/ngsme-053-stage/projects/Human batch 053 1794743136364117475/Mapping/20261115-144543-minimap2-2670222b",
+  "jobs": 2,
+  "pairs_per_job": 500,
+  "primary_records": 2000,
+  "primary_mapped": 456,
+  "seconds": 24.55,
+  "limitation": "chr22 subset; no whole-genome accuracy or mapping-rate claim"
+}

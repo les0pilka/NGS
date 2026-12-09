@@ -1,0 +1,22 @@
+{
+  "command": [
+    "/home/user/.local/share/ngsme/envs/ngsme-samtools/bin/samtools",
+    "faidx",
+    "/home/user/projects/NGSMe/projects/SeqMap 0.5.2 validation/Validation/reference-for-verification.fa"
+  ],
+  "exit_code": 0,
+  "result": {
+    "status": "verified",
+    "scope": "all TSV rows; independent FASTA coordinates, strand, input sequence, substitution counts",
+    "alignment_rows": 5076,
+    "input_reads": 10000,
+    "reads_with_match": 215,
+    "reads_without_match": 9785,
+    "plus_strand_rows": 2418,
+    "minus_strand_rows": 2658,
+    "reference_sequences_with_matches": 1,
+    "maximum_substitutions": 2,
+    "reference_sequences": 1,
+    "reference_bases": 50818468
+  }
+}

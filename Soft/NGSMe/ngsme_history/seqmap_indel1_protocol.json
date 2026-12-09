@@ -1,0 +1,16 @@
+{
+  "policy": "seqmap-grch38-pe148-indel1-v1",
+  "reference_sha256": "df6e4918316e05a9cc1fd29c352841d3678b607d7a436819cd43371b52c814c0",
+  "seqmap_sha256": "603cd5abae215f7b15c2d0b32d0969f165aff5f8dc5b028eeeed423072a35cd2",
+  "seqmap_version": "1.0.13",
+  "mismatches": 2, "indels": 1, "read_length": 148,
+  "min_mean_base_q": 20, "fragment_span": [200, 1100],
+  "bins": ["clean_0", "clean_1", "clean_2", "insertion", "deletion", "competing"],
+  "tiers": [10, 20, 25, 30], "family_alpha": 0.05, "fit_margin": 0.5,
+  "min_bin_templates": 200, "stress_threshold_q": 20, "stress_max_error": 0.01,
+  "stress_min_templates": 300, "fit_pairs": 24000, "test_pairs": 24000, "stress_pairs": 6000,
+  "unit": "One end selected before mapping per independent fragment. Exact contig, 1-based leftmost position and strand. Mapping accuracy and normalized indel allele accuracy reported separately.",
+  "exposure": "New 16384-bp blocks, at most one fragment per block, omit all 32768-bp blocks from the earlier substitution-only study. Disjoint geographical partitions and quality donor records for fit/test/stress. Native compact ELAND2 only, full GRCh38.",
+  "eligibility": "Both unique best, primary nuclear chromosome, inward orientation, reference span 200..1100, full 148-base mates, QC flags and both mean Q>=20. Unresolved edit paths are unmapped. If either end has competing native hits use competing; otherwise group each by its own single I or D or ungapped NM. Unsupported MAPQ=0.",
+  "validation": "Freeze fit before opening held-out labels. Bonferroni over six bins. A positive tier must clear a one-sided exact upper binomial bound of half the nominal error on fit and the nominal error on test. Require a positive Q>=20 bin and the separately held-out shifted stress Q>=20 pooled upper 95% limit <=1%. Reject a failed model without adjusting it on those sets."
+}

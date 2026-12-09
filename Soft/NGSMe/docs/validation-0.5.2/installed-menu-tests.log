@@ -1,0 +1,73 @@
+{
+  "project": "/home/user/projects/NGSMe/projects/Version 0.5.2 validation 1794728372959598005",
+  "new_project_fasta": true,
+  "reference": "gzip with spaces",
+  "metadata_automatic": true,
+  "history_valid": true,
+  "runs": [
+    {
+      "tool": "seqmap",
+      "status": "succeeded",
+      "metrics": {
+        "alignment_rows": 20,
+        "input_reads": 20,
+        "paired_mapping": false,
+        "qualities_used": false,
+        "reads_with_at_least_one_match": 20,
+        "reads_with_match_percent": 100.0
+      }
+    },
+    {
+      "tool": "minimap2",
+      "status": "succeeded",
+      "metrics": {
+        "samtools_flagstat": {
+          "QC-failed reads": {
+            "duplicates": 0,
+            "mapped": 0,
+            "mapped %": null,
+            "paired in sequencing": 0,
+            "primary": 0,
+            "primary duplicates": 0,
+            "primary mapped": 0,
+            "primary mapped %": null,
+            "properly paired": 0,
+            "properly paired %": null,
+            "read1": 0,
+            "read2": 0,
+            "secondary": 0,
+            "singletons": 0,
+            "singletons %": null,
+            "supplementary": 0,
+            "total": 0,
+            "with itself and mate mapped": 0,
+            "with mate mapped to a different chr": 0,
+            "with mate mapped to a different chr (mapQ >= 5)": 0
+          },
+          "QC-passed reads": {
+            "duplicates": 0,
+            "mapped": 40,
+            "mapped %": 100.0,
+            "paired in sequencing": 40,
+            "primary": 40,
+            "primary duplicates": 0,
+            "primary mapped": 40,
+            "primary mapped %": 100.0,
+            "properly paired": 40,
+            "properly paired %": 100.0,
+            "read1": 20,
+            "read2": 20,
+            "secondary": 0,
+            "singletons": 0,
+            "singletons %": 0.0,
+            "supplementary": 0,
+            "total": 40,
+            "with itself and mate mapped": 40,
+            "with mate mapped to a different chr": 0,
+            "with mate mapped to a different chr (mapQ >= 5)": 0
+          }
+        }
+      }
+    }
+  ]
+}

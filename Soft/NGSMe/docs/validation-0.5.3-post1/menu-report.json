@@ -1,0 +1,183 @@
+{
+  "commands_file": "commands-executed.json",
+  "exit_code": 0,
+  "jobs": [
+    {
+      "elapsed": 6.7,
+      "finished_at": "2026-11-15T18:20:38.561854Z",
+      "id": "J0001",
+      "label": "sample0",
+      "metrics": {
+        "samtools_flagstat": {
+          "QC-failed reads": {
+            "duplicates": 0,
+            "mapped": 0,
+            "mapped %": null,
+            "paired in sequencing": 0,
+            "primary": 0,
+            "primary duplicates": 0,
+            "primary mapped": 0,
+            "primary mapped %": null,
+            "properly paired": 0,
+            "properly paired %": null,
+            "read1": 0,
+            "read2": 0,
+            "secondary": 0,
+            "singletons": 0,
+            "singletons %": null,
+            "supplementary": 0,
+            "total": 0,
+            "with itself and mate mapped": 0,
+            "with mate mapped to a different chr": 0,
+            "with mate mapped to a different chr (mapQ >= 5)": 0
+          },
+          "QC-passed reads": {
+            "duplicates": 0,
+            "mapped": 140,
+            "mapped %": 100.0,
+            "paired in sequencing": 140,
+            "primary": 140,
+            "primary duplicates": 0,
+            "primary mapped": 140,
+            "primary mapped %": 100.0,
+            "properly paired": 140,
+            "properly paired %": 100.0,
+            "read1": 70,
+            "read2": 70,
+            "secondary": 0,
+            "singletons": 0,
+            "singletons %": 0.0,
+            "supplementary": 0,
+            "total": 140,
+            "with itself and mate mapped": 140,
+            "with mate mapped to a different chr": 0,
+            "with mate mapped to a different chr (mapQ >= 5)": 0
+          }
+        }
+      },
+      "phase": "Выполнено",
+      "sample_id": "menu-test",
+      "started_at": "2026-11-15T18:20:31.860502Z",
+      "status": "succeeded"
+    },
+    {
+      "elapsed": 6.73,
+      "finished_at": "2026-11-15T18:20:38.589428Z",
+      "id": "J0002",
+      "label": "sample1",
+      "metrics": {
+        "samtools_flagstat": {
+          "QC-failed reads": {
+            "duplicates": 0,
+            "mapped": 0,
+            "mapped %": null,
+            "paired in sequencing": 0,
+            "primary": 0,
+            "primary duplicates": 0,
+            "primary mapped": 0,
+            "primary mapped %": null,
+            "properly paired": 0,
+            "properly paired %": null,
+            "read1": 0,
+            "read2": 0,
+            "secondary": 0,
+            "singletons": 0,
+            "singletons %": null,
+            "supplementary": 0,
+            "total": 0,
+            "with itself and mate mapped": 0,
+            "with mate mapped to a different chr": 0,
+            "with mate mapped to a different chr (mapQ >= 5)": 0
+          },
+          "QC-passed reads": {
+            "duplicates": 0,
+            "mapped": 140,
+            "mapped %": 100.0,
+            "paired in sequencing": 140,
+            "primary": 140,
+            "primary duplicates": 0,
+            "primary mapped": 140,
+            "primary mapped %": 100.0,
+            "properly paired": 140,
+            "properly paired %": 100.0,
+            "read1": 70,
+            "read2": 70,
+            "secondary": 0,
+            "singletons": 0,
+            "singletons %": 0.0,
+            "supplementary": 0,
+            "total": 140,
+            "with itself and mate mapped": 140,
+            "with mate mapped to a different chr": 0,
+            "with mate mapped to a different chr (mapQ >= 5)": 0
+          }
+        }
+      },
+      "phase": "Выполнено",
+      "sample_id": "menu-test",
+      "started_at": "2026-11-15T18:20:31.860933Z",
+      "status": "succeeded"
+    }
+  ],
+  "limitations": [
+    "Общий файл объединяет части одного биологического образца; происхождение файлов сохранено.",
+    "Картирование не доказывает правильность референса; фильтрация и удаление дубликатов не выполняются."
+  ],
+  "merge": {
+    "files": [
+      "combined.bam",
+      "combined.bam.csi",
+      "flagstat.json"
+    ],
+    "format": "BAM",
+    "per_job": {
+      "J0001": {
+        "rows": 140,
+        "sum": 103439690796122835562096693558213217930996698966160932473501599273952269031628,
+        "xor": 108259759130359672321512342423667707353359923701848400701836945851646798022370
+      },
+      "J0002": {
+        "rows": 140,
+        "sum": 52886962723291731385873665024369797370447712630238058831282276561428994122071,
+        "xor": 11446196544398222699413330626625211613802449120980584976514093622026906390999
+      }
+    },
+    "records": 280,
+    "sample_id": "menu-test",
+    "sha256": {
+      "combined.bam": "c056d304e9b4dd97b3fe3130cce231ccf94eb51a794e5c4e670da2765f3a77fd",
+      "combined.bam.csi": "bb9e8444c4da6e1248d8733501c67bfcd9365ff412bd86cdc0984e08e7415e61",
+      "flagstat.json": "40e7d91e2aabf346a5873ccc124e1c37d208a85e2088821f8240ed669fdc1b97"
+    },
+    "status": "verified",
+    "verification": "reference dictionary; one common SM; distinct RG/zi/zq; coordinate order; counts and two commutative SHA256 accumulators; excludes PG tags"
+  },
+  "ngsme_version": "0.5.3",
+  "reason": "",
+  "reference": {
+    "normalized_sha256": "e99fafa342be7db47044bcad7983730b588c847d52d3d09f39d2fa9918e2f76f",
+    "sequences": {
+      "control": 31000
+    },
+    "total_bases": 31000
+  },
+  "sample_id": "menu-test",
+  "schema_version": "2.0.0",
+  "settings": {
+    "assembly": "control-500",
+    "library": "dna",
+    "mode": "pe",
+    "options": {
+      "preset": "sr"
+    },
+    "organism": "synthetic control",
+    "parallel_jobs": 2,
+    "platform": "illumina",
+    "reference": "/home/user/projects/ngsme-053-post1-stage/native-check/inputs 1794766705773345484/reference.fa",
+    "sample_id": "menu-test",
+    "sort_memory_mb": 256,
+    "threads": 1,
+    "tool": "minimap2"
+  },
+  "status": "succeeded"
+}

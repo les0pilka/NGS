@@ -1,0 +1,54 @@
+[
+  {
+    "argv": [
+      "/home/user/miniforge3/bin/conda",
+      "run",
+      "--no-capture-output",
+      "--prefix",
+      "/home/user/.local/share/ngsme/envs/ngsme-seqmap",
+      "/home/user/.local/share/ngsme/envs/ngsme-seqmap/bin/seqmap",
+      "2",
+      "inputs/probes.fa",
+      "inputs/reference.fa",
+      "matches.tsv",
+      "/output_all_matches",
+      "/allow_insdel:0",
+      "/available_memory:512"
+    ],
+    "cwd": "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d/jobs/J0002",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T11:51:33.283510Z",
+    "job_id": "J0002",
+    "label": "map",
+    "pid": 13655,
+    "started_at": "2026-11-15T11:51:31.273380Z",
+    "stderr": "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d/jobs/J0002/logs/01-map.stderr.log",
+    "stdout": "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d/jobs/J0002/logs/01-map.stdout.log"
+  },
+  {
+    "argv": [
+      "/home/user/miniforge3/bin/conda",
+      "run",
+      "--no-capture-output",
+      "--prefix",
+      "/home/user/.local/share/ngsme/envs/ngsme-seqmap",
+      "/home/user/.local/share/ngsme/envs/ngsme-seqmap/bin/seqmap",
+      "2",
+      "inputs/probes.fa",
+      "inputs/reference.fa",
+      "matches.tsv",
+      "/output_all_matches",
+      "/allow_insdel:0",
+      "/available_memory:512"
+    ],
+    "cwd": "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d/jobs/J0001",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T11:51:33.289057Z",
+    "job_id": "J0001",
+    "label": "map",
+    "pid": 13656,
+    "started_at": "2026-11-15T11:51:31.273090Z",
+    "stderr": "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d/jobs/J0001/logs/01-map.stderr.log",
+    "stdout": "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d/jobs/J0001/logs/01-map.stdout.log"
+  }
+]

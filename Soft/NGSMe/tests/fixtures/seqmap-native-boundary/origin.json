@@ -1,0 +1,124 @@
+{
+  "original_run": "/home/user/projects/NGSMe/projects/mytest/Mapping/20261115-214713-seqmap-e7741382",
+  "contigs": [
+    ">NT_187371.1 Homo sapiens chromosome 2 unlocalized genomic scaffold, GRCh38.p14 Primary Assembly HSCHR2_RANDOM_CTG2",
+    ">NT_113948.1 Homo sapiens chromosome 5 unlocalized genomic scaffold, GRCh38.p14 Primary Assembly HSCHR5_RANDOM_CTG1"
+  ],
+  "note": "Original offending probe sequences, original contig sequences; synthetic qualities because SeqMap ignores FASTQ quality",
+  "native_commands": [
+    {
+      "argv": [
+        "/home/user/miniforge3/bin/conda",
+        "run",
+        "--no-capture-output",
+        "--prefix",
+        "/home/user/.local/share/ngsme/envs/ngsme-seqmap",
+        "/home/user/.local/share/ngsme/envs/ngsme-seqmap/bin/seqmap",
+        "2",
+        "inputs/probes.fa",
+        "inputs/reference.fa",
+        "matches.tsv",
+        "/output_all_matches",
+        "/allow_insdel:0",
+        "/available_memory:256"
+      ],
+      "cwd": "/home/user/projects/ngsme-053-post2-stage/boundary-project/Mapping/20261116-131707-seqmap-b0a117a1/jobs/J0002",
+      "exit_code": 0,
+      "finished_at": "2026-11-16T10:17:10.167914Z",
+      "job_id": "J0002",
+      "label": "map",
+      "pid": 60299,
+      "started_at": "2026-11-16T10:17:07.961508Z",
+      "stderr": "/home/user/projects/ngsme-053-post2-stage/boundary-project/Mapping/20261116-131707-seqmap-b0a117a1/jobs/J0002/logs/01-map.stderr.log",
+      "stdout": "/home/user/projects/ngsme-053-post2-stage/boundary-project/Mapping/20261116-131707-seqmap-b0a117a1/jobs/J0002/logs/01-map.stdout.log"
+    },
+    {
+      "argv": [
+        "/home/user/miniforge3/bin/conda",
+        "run",
+        "--no-capture-output",
+        "--prefix",
+        "/home/user/.local/share/ngsme/envs/ngsme-seqmap",
+        "/home/user/.local/share/ngsme/envs/ngsme-seqmap/bin/seqmap",
+        "2",
+        "inputs/probes.fa",
+        "inputs/reference.fa",
+        "matches.tsv",
+        "/output_all_matches",
+        "/allow_insdel:0",
+        "/available_memory:256"
+      ],
+      "cwd": "/home/user/projects/ngsme-053-post2-stage/boundary-project/Mapping/20261116-131707-seqmap-b0a117a1/jobs/J0003",
+      "exit_code": 0,
+      "finished_at": "2026-11-16T10:17:10.172198Z",
+      "job_id": "J0003",
+      "label": "map",
+      "pid": 60298,
+      "started_at": "2026-11-16T10:17:07.961763Z",
+      "stderr": "/home/user/projects/ngsme-053-post2-stage/boundary-project/Mapping/20261116-131707-seqmap-b0a117a1/jobs/J0003/logs/01-map.stderr.log",
+      "stdout": "/home/user/projects/ngsme-053-post2-stage/boundary-project/Mapping/20261116-131707-seqmap-b0a117a1/jobs/J0003/logs/01-map.stdout.log"
+    },
+    {
+      "argv": [
+        "/home/user/miniforge3/bin/conda",
+        "run",
+        "--no-capture-output",
+        "--prefix",
+        "/home/user/.local/share/ngsme/envs/ngsme-seqmap",
+        "/home/user/.local/share/ngsme/envs/ngsme-seqmap/bin/seqmap",
+        "2",
+        "inputs/probes.fa",
+        "inputs/reference.fa",
+        "matches.tsv",
+        "/output_all_matches",
+        "/allow_insdel:0",
+        "/available_memory:256"
+      ],
+      "cwd": "/home/user/projects/ngsme-053-post2-stage/boundary-project/Mapping/20261116-131707-seqmap-b0a117a1/jobs/J0001",
+      "exit_code": 0,
+      "finished_at": "2026-11-16T10:17:10.175728Z",
+      "job_id": "J0001",
+      "label": "map",
+      "pid": 60297,
+      "started_at": "2026-11-16T10:17:07.961256Z",
+      "stderr": "/home/user/projects/ngsme-053-post2-stage/boundary-project/Mapping/20261116-131707-seqmap-b0a117a1/jobs/J0001/logs/01-map.stderr.log",
+      "stdout": "/home/user/projects/ngsme-053-post2-stage/boundary-project/Mapping/20261116-131707-seqmap-b0a117a1/jobs/J0001/logs/01-map.stdout.log"
+    }
+  ],
+  "fixtures": {
+    "J0001.fastq": "931d0424584f4c47d57530d528b8d9c479991bae80e19ed461ef50d0c1816b10",
+    "J0001.tsv": "e2f2bca25241de101e4d3c83c68346ab9338f9172970f9e3d9a50de2b17f0024",
+    "J0002.fastq": "6e4acd15f0bb0c5f8caae66e54abd24f5ede3805cf35e7fb5e0ada45f9a196ee",
+    "J0002.tsv": "74bc0fc04e8725b5aea361b9284df7058581f90a655517734ed57e5b15b60422",
+    "J0003.fastq": "683ba57f0f256e1016d6db6e37d10987043be8ca02618641145583a41dd1bc8a",
+    "J0003.tsv": "efcf28cad44e2390a58e53f27f59de3f0f7862eac7e45d5dcd9d26a01232a629"
+  },
+  "J0001_validation": {
+    "alignment_rows": 112,
+    "boundary_truncated_rows": 1,
+    "format": "seqmap-1.0.13-output_all_matches",
+    "matches_sha256": "e2f2bca25241de101e4d3c83c68346ab9338f9172970f9e3d9a50de2b17f0024",
+    "mode": "whole_file",
+    "status": "verified",
+    "validation_policy": "seqmap-1.0.13-native-boundary-v1"
+  },
+  "J0002_validation": {
+    "alignment_rows": 2,
+    "boundary_truncated_rows": 1,
+    "format": "seqmap-1.0.13-output_all_matches",
+    "matches_sha256": "74bc0fc04e8725b5aea361b9284df7058581f90a655517734ed57e5b15b60422",
+    "mode": "whole_file",
+    "status": "verified",
+    "validation_policy": "seqmap-1.0.13-native-boundary-v1"
+  },
+  "J0003_validation": {
+    "alignment_rows": 112,
+    "boundary_truncated_rows": 1,
+    "format": "seqmap-1.0.13-output_all_matches",
+    "matches_sha256": "efcf28cad44e2390a58e53f27f59de3f0f7862eac7e45d5dcd9d26a01232a629",
+    "mode": "whole_file",
+    "status": "verified",
+    "validation_policy": "seqmap-1.0.13-native-boundary-v1"
+  },
+  "reference_sha256": "5f08e7ffa8a9e5a62be8c8d93f1e3c76a4d122e5c626bc79e8eec1b991565dc1"
+}

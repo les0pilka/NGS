@@ -1,0 +1,14 @@
+Command line:/home/user/.local/share/ngsme/envs/ngsme-seqmap/bin/seqmap 2 chunks/0002/probes.fa inputs/reference.fa chunks/0002/matches.tsv /output_all_matches /allow_insdel:0 
+Loading fasta file chunks/0002/probes.fa.
+1000000 sequences read, total length is 148000000.
+analysing probes...totally 1000000 probes, minimum length = 148, maximum length = 148, set internal key length = 31
+importing probes........1000000 probes imported. 1000000 are valid.
+checking resources...64-bit version.
+available memory: 320MB.
+generating reversed probes for searching reverse strand
+now 2000000 probes. 1999806 are valid.
+Split probe into 3 parts.
+total 3 copies of probes.
+estimated memory usage: 568MB.
+not enough memory.
+

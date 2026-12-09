@@ -1,0 +1,222 @@
+{
+  "commands": [
+    {
+      "argv": [
+        "/home/user/projects/ngsme-053-stage/runtime053/bin/python",
+        "-I",
+        "-m",
+        "ngsme_history.mapping_batch",
+        "run",
+        "--plan",
+        "mapping-plan.json"
+      ],
+      "expected": [
+        "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d/combined.tsv",
+        "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d/merge-verification.json"
+      ],
+      "label": "batch",
+      "prefix": "/home/user/projects/ngsme-053-stage/runtime053",
+      "stderr": "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d/logs/batch.stderr.log",
+      "stdout": "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d/logs/batch.stdout.log"
+    }
+  ],
+  "directory": "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d",
+  "jobs": [
+    {
+      "commands": [
+        {
+          "argv": [
+            "/home/user/.local/share/ngsme/envs/ngsme-seqmap/bin/seqmap",
+            "2",
+            "inputs/probes.fa",
+            "inputs/reference.fa",
+            "matches.tsv",
+            "/output_all_matches",
+            "/allow_insdel:0"
+          ],
+          "expected": [
+            "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d/jobs/J0001/matches.tsv"
+          ],
+          "label": "map",
+          "prefix": "/home/user/.local/share/ngsme/envs/ngsme-seqmap",
+          "stderr": "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d/jobs/J0001/logs/01-map.stderr.log",
+          "stdout": "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d/jobs/J0001/logs/01-map.stdout.log"
+        }
+      ],
+      "counts": {
+        "dataset_id": "e42d028b-8ecb-4aad-b2e8-1a7a9e07a484",
+        "files": {
+          "SE": {
+            "bases": 7000,
+            "lengths": {
+              "100": 70
+            },
+            "method": "streaming FASTQ records; exact integer counts; SHA256 ordered IDs",
+            "ordered_ids_sha256": "d93d803881116e9ccb0bc645b42c868f82efa6f7d1274133ab4731646912a5e0",
+            "path": "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d/jobs/J0001/inputs/R1.fastq",
+            "reads": 70,
+            "sha256": "3653cb7fc0fadc2026a59bde72e731f4ad8f07c447823292c825285700692dc5",
+            "size_bytes": 16440
+          }
+        },
+        "mode": "se",
+        "pairs": null,
+        "pairs_verified": false,
+        "qc_scope": [
+          "SE"
+        ],
+        "schema_version": "1.0.0",
+        "source_manifest_sha256": "c5531f28a0b4365651064521324b364ffff243be94b48b24109a0b0b286577e2",
+        "total_bases": 7000,
+        "total_reads": 70
+      },
+      "directory": "jobs/J0001",
+      "id": "J0001",
+      "sample_id": "control 0",
+      "settings": {
+        "assembly": "control503",
+        "library": "dna",
+        "mode": "se",
+        "options": {
+          "available_memory_mb": 512,
+          "indels": 0,
+          "mismatches": 2
+        },
+        "organism": "synthetic control",
+        "platform": "illumina",
+        "processes": 1,
+        "r1": "/home/user/projects/ngsme-053-stage/validation-final-native/inputs 1794743442446957961/sample 0_R1.fq",
+        "reference": "/home/user/projects/ngsme-053-stage/validation-final-native/inputs 1794743442446957961/reference.fa",
+        "sample_id": "control 0",
+        "sort_memory_mb": 256,
+        "threads": 1,
+        "tool": "seqmap"
+      },
+      "sources": {
+        "r1": {
+          "path": "/home/user/projects/ngsme-053-stage/validation-final-native/inputs 1794743442446957961/sample 0_R1.fq",
+          "sha256": "3653cb7fc0fadc2026a59bde72e731f4ad8f07c447823292c825285700692dc5",
+          "size_bytes": 16440
+        }
+      }
+    },
+    {
+      "commands": [
+        {
+          "argv": [
+            "/home/user/.local/share/ngsme/envs/ngsme-seqmap/bin/seqmap",
+            "2",
+            "inputs/probes.fa",
+            "inputs/reference.fa",
+            "matches.tsv",
+            "/output_all_matches",
+            "/allow_insdel:0"
+          ],
+          "expected": [
+            "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d/jobs/J0002/matches.tsv"
+          ],
+          "label": "map",
+          "prefix": "/home/user/.local/share/ngsme/envs/ngsme-seqmap",
+          "stderr": "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d/jobs/J0002/logs/01-map.stderr.log",
+          "stdout": "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d/jobs/J0002/logs/01-map.stdout.log"
+        }
+      ],
+      "counts": {
+        "dataset_id": "d4f478d3-eb2b-4215-8388-7ea667b00332",
+        "files": {
+          "SE": {
+            "bases": 8000,
+            "lengths": {
+              "100": 80
+            },
+            "method": "streaming FASTQ records; exact integer counts; SHA256 ordered IDs",
+            "ordered_ids_sha256": "657a12b3b127460e2569f94c38b01eafc7c35aa23215e4dd9e38d14158e3fda0",
+            "path": "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d/jobs/J0002/inputs/R1.fastq",
+            "reads": 80,
+            "sha256": "91498f76b9a0e037f1d69c1e2144ecbeab63b1b01969012b545c89fd0adab72b",
+            "size_bytes": 18790
+          }
+        },
+        "mode": "se",
+        "pairs": null,
+        "pairs_verified": false,
+        "qc_scope": [
+          "SE"
+        ],
+        "schema_version": "1.0.0",
+        "source_manifest_sha256": "4c16d3074b6068b1c3244e62aaff23bb227cc6eea365d881107b41fed67aab61",
+        "total_bases": 8000,
+        "total_reads": 80
+      },
+      "directory": "jobs/J0002",
+      "id": "J0002",
+      "sample_id": "control 1",
+      "settings": {
+        "assembly": "control503",
+        "library": "dna",
+        "mode": "se",
+        "options": {
+          "available_memory_mb": 512,
+          "indels": 0,
+          "mismatches": 2
+        },
+        "organism": "synthetic control",
+        "platform": "illumina",
+        "processes": 1,
+        "r1": "/home/user/projects/ngsme-053-stage/validation-final-native/inputs 1794743442446957961/sample 1_R1.fq",
+        "reference": "/home/user/projects/ngsme-053-stage/validation-final-native/inputs 1794743442446957961/reference.fa",
+        "sample_id": "control 1",
+        "sort_memory_mb": 256,
+        "threads": 1,
+        "tool": "seqmap"
+      },
+      "sources": {
+        "r1": {
+          "path": "/home/user/projects/ngsme-053-stage/validation-final-native/inputs 1794743442446957961/sample 1_R1.fq",
+          "sha256": "91498f76b9a0e037f1d69c1e2144ecbeab63b1b01969012b545c89fd0adab72b",
+          "size_bytes": 18790
+        }
+      }
+    }
+  ],
+  "ngsme_version": "0.5.3",
+  "reference": {
+    "normalized_sha256": "e99fafa342be7db47044bcad7983730b588c847d52d3d09f39d2fa9918e2f76f",
+    "sequences": {
+      "control": 31000
+    },
+    "snapshot_policy": "exact uncompressed bytes",
+    "total_bases": 31000
+  },
+  "reference_source": {
+    "path": "/home/user/projects/ngsme-053-stage/validation-final-native/inputs 1794743442446957961/reference.fa",
+    "sha256": "e99fafa342be7db47044bcad7983730b588c847d52d3d09f39d2fa9918e2f76f",
+    "size_bytes": 31010
+  },
+  "schema_version": "2.0.0",
+  "settings": {
+    "assembly": "control503",
+    "library": "dna",
+    "mode": "se",
+    "options": {
+      "available_memory_mb": 512,
+      "indels": 0,
+      "mismatches": 2
+    },
+    "organism": "synthetic control",
+    "parallel_jobs": 2,
+    "platform": "illumina",
+    "reference": "/home/user/projects/ngsme-053-stage/validation-final-native/inputs 1794743442446957961/reference.fa",
+    "sample_id": "acceptance",
+    "sort_memory_mb": 256,
+    "threads": 1,
+    "tool": "seqmap"
+  },
+  "tools": {
+    "seqmap": {
+      "command": "seqmap",
+      "prefix": "/home/user/.local/share/ngsme/envs/ngsme-seqmap",
+      "version": "SeqMap: Short Sequence Mapping Tool\n\nUsage: seqmap <number of mismatches> <probe FASTA file name> <transcript FASTA file name> <output file name> [options]\n\nparameters/Options: (* for advanced users only)\n<number of mismatches>                         \tmaximum edit distance allowed\n<probe FASTA file name>                        \tprobe/tag/read sequences\n<transcript FASTA file name>                   \treference sequences\n<output file name>                             \tname of the output file\n[/eland[:style]]                               \toutput in eland style\n[/output_top_matches:num_top_matches]          \toutput the top\n\t\t\t\t\t\t \"num_top_matches\" targets\n[/forward_strand]                              \tsearch forward strand only\n[/allow_insdel:num_insdel]                     \tenable insertion and deletion\n[/cut:start,end]                               \tcut the probes\n[/match_shorter_probes]                        \tmatch shorter probes\n[/skip_N]                                      \tskip probes that have N or .\n[/no_repeats]                                  \tdo not search repeat regions\n[/silent]                                      \tdisable debug information\n[/available_memory:memory_size(in MB)]         \tdisable memory detection and\n\t\t\t\t\t\t set memory size manually\n[/zero_indexed]                                \toutput coordinates in\n\t\t\t\t\t\t 0-indexed manner\n[/output_all_matches]                          \toutput all matches\n[/exact_mismatch]                              \toutput targets with\n\t\t\t\t\t\t exact number of mismatches only\n*[/output_alignment]                            \toutput alignment\n*[/output_statistics]                          \toutput in probe order\n*[/do_not_output_probe_without_match]          \tignore non-matched probes\n*[/no_duplicate_probes]                        \tdo not duplicate probes for\n\t\t\t\t\t\t reverse strand search\n*[/use_hash]                                   \tuse hash if possible\n*[/no_hash_1bp_mismatch]                       \tdo not use hash for 1bp search\n*[/limit_num_part:max_num_part]                \tmaximum number of parts that\n\t\t\t\t\t\t a probe is splitted\n*[/interpolation_search]                       \tuse interpolation search\n\t\t\t\t\t\t ,not binary search\n*[/shift_mask]                                 \tmay reduce memory usage\n\t\t\t\t\t\t while increase running time\n*[/no_store_key]                               \tmay reduce memory usage\n\t\t\t\t\t\t while increase running time\n*[/no_fast_index]                              \tmay reduce memory usage\n\t\t\t\t\t\t while increase running time\n*[/fast_index_fraction:fraction]\n*[/no_filter_results]\n*[/filter_selected_probes:selected_probes_file]\tremove the probes in file\n*[/output_filtered_probes]                     \toutput the filtered probes\n*[/filter_low_quality_probes]                  \tfilter low quality probes\n\nVisit software homepage http://biogibbs.stanford.edu/~jiangh/SeqMap/ for more information. Bugs report to jiangh@stanford.edu.\ntime used: 9e-06 seconds\nERROR conda.cli.main_run:execute(149): `conda run /home/user/.local/share/ngsme/envs/ngsme-seqmap/bin/seqmap` failed. (See above for error)"
+    }
+  }
+}

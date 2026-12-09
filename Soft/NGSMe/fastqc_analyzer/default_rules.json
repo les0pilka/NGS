@@ -1,0 +1,18 @@
+{
+  "ruleset_version": "2.0.0",
+  "adapter": {"consider_percent": 1.0, "recommend_percent": 5.0, "strong_percent": 10.0},
+  "quality": {"good_q": 30.0, "consider_q": 25.0, "recommend_q": 20.0,
+    "min_bins": 2, "min_bases": 5, "min_fraction": 0.05, "tail_fraction": 0.3,
+    "min_tail_coverage_percent": 50.0, "min_tail_reads": 100, "pair_difference_q": 5.0},
+  "n_content": {"notice_percent": 5.0, "strong_percent": 20.0,
+    "min_bins": 2, "min_bases": 5, "min_fraction": 0.1},
+  "length": {"short_bases": 36, "short_fraction_percent": 20.0},
+  "diagnostic": {"base_imbalance_percent": 20.0, "duplication_percent": 50.0,
+    "tile_deviation_q": 5.0, "overrepresented_percent": 0.1},
+  "variants": {"max_count": 21, "minimum_quality": 5, "baseline_quality": 15,
+    "tail_quality": 20, "maximum_quality": 35, "window_size": 4,
+    "baseline_min_length": 36, "weak_length_factor": 0.5, "strong_length_factor": 1.5},
+  "limits": {"max_archive_bytes": 134217728, "max_members": 2048,
+    "max_total_uncompressed_bytes": 268435456, "max_text_bytes": 16777216,
+    "max_rows": 200000, "max_line_chars": 65536, "max_compression_ratio": 1000}
+}

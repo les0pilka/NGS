@@ -1,0 +1,55 @@
+{
+  "project": "/home/user/projects/ngsme-053-stage/projects/Mapping UI 1794742811868240299",
+  "cases": [
+    {
+      "case": "success",
+      "status": "succeeded",
+      "process_exit_code": 0,
+      "native_mapper_pid": null,
+      "native_mapper_pids": [],
+      "history_valid": true,
+      "lock_released": true,
+      "directory": "/home/user/projects/ngsme-053-stage/projects/Mapping UI 1794742811868240299/Mapping/20261115-144015-seqmap-280a56de"
+    },
+    {
+      "case": "q",
+      "status": "cancelled",
+      "process_exit_code": 0,
+      "native_mapper_pid": 7792,
+      "native_mapper_pids": [
+        7792,
+        7793,
+        7794,
+        7795
+      ],
+      "history_valid": true,
+      "lock_released": true,
+      "directory": "/home/user/projects/ngsme-053-stage/projects/Mapping UI 1794742811868240299/Mapping/20261115-144025-seqmap-15a32062"
+    },
+    {
+      "case": "ctrl-c",
+      "status": "cancelled",
+      "process_exit_code": 130,
+      "native_mapper_pid": 8061,
+      "native_mapper_pids": [
+        8061,
+        8062,
+        8063,
+        8064
+      ],
+      "history_valid": true,
+      "lock_released": true,
+      "directory": "/home/user/projects/ngsme-053-stage/projects/Mapping UI 1794742811868240299/Mapping/20261115-144035-seqmap-485b914d"
+    },
+    {
+      "case": "prepare-q",
+      "status": "cancelled",
+      "process_exit_code": 0,
+      "native_mapper_pid": null,
+      "native_mapper_pids": [],
+      "history_valid": true,
+      "lock_released": true,
+      "directory": "/home/user/projects/ngsme-053-stage/projects/Mapping UI 1794742811868240299/Mapping/20261115-144047-seqmap-17411311"
+    }
+  ]
+}

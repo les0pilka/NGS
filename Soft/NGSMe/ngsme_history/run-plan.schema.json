@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ngsme:run-plan:1.0.0",
+  "type": "object",
+  "required": [
+    "plan_id",
+    "ngsme_version",
+    "project",
+    "tools",
+    "metadata",
+    "rules",
+    "parameters",
+    "resources",
+    "readiness",
+    "config_source",
+    "config_sha256",
+    "schema_version",
+    "route_version",
+    "profile",
+    "parameter_mode",
+    "trimmer",
+    "allowed_operations",
+    "conditional_stages",
+    "input",
+    "education"
+  ],
+  "properties": {
+    "plan_id": {
+      "type": "string"
+    },
+    "ngsme_version": {
+      "type": "string"
+    },
+    "project": {
+      "type": "string"
+    },
+    "tools": {
+      "type": "object"
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "rules": {
+      "type": "object"
+    },
+    "parameters": {
+      "type": "object"
+    },
+    "resources": {
+      "type": "object"
+    },
+    "readiness": {
+      "type": "object"
+    },
+    "config_source": {
+      "type": "string"
+    },
+    "config_sha256": {
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "route_version": {
+      "const": "reads_preparation.v1"
+    },
+    "profile": {
+      "const": "conservative"
+    },
+    "parameter_mode": {
+      "enum": [
+        "auto",
+        "manual"
+      ]
+    },
+    "trimmer": {
+      "enum": [
+        "fastp",
+        "trimmomatic",
+        "trim-galore",
+        "cutadapt",
+        "bbduk",
+        "sickle-trim"
+      ]
+    },
+    "allowed_operations": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "QUALITY_TRIMMING",
+          "ADAPTER_TRIMMING",
+          "LENGTH_FILTERING"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "conditional_stages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "input": {
+      "type": "object",
+      "required": [
+        "source",
+        "accession",
+        "dataset_id",
+        "mode",
+        "roles"
+      ],
+      "properties": {
+        "source": {
+          "enum": [
+            "fastq",
+            "sra"
+          ]
+        },
+        "accession": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dataset_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mode": {
+          "enum": [
+            "se",
+            "pe"
+          ]
+        },
+        "roles": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "education": {
+      "type": "object",
+      "required": [
+        "policy",
+        "profiles",
+        "max_experiments"
+      ],
+      "properties": {
+        "policy": {
+          "enum": [
+            "off",
+            "suggest_only",
+            "run_selected"
+          ]
+        },
+        "profiles": {
+          "type": "array",
+          "items": {
+            "const": "quality_q20"
+          },
+          "uniqueItems": true
+        },
+        "max_experiments": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

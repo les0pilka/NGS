@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fastqc-analyzer"
+version = "0.1.0"
+description = "Deterministic, offline interpretation of FastQC reports"
+requires-python = ">=3.9"
+dependencies = []
+readme = "docs/fastqc-analyzer.md"
+
+[project.optional-dependencies]
+pdf = ["reportlab>=4,<5", "python-docx>=1.1,<2"]
+
+[project.scripts]
+fastqc-analyzer = "fastqc_analyzer.cli:main"
+ngsme-history = "ngsme_history.cli:main"
+ngsme-report = "ngsme_history.pdf_report:main"
+
+[tool.setuptools]
+packages = ["fastqc_analyzer", "ngsme_history"]
+
+[tool.setuptools.package-data]
+fastqc_analyzer = ["default_rules.json", "result.schema.json", "rule_catalog.json"]
+ngsme_history = ["*.schema.json", "seqmap_mapq_protocol.json", "seqmap_indel1*_protocol.json", "seqmap_grch38_pe148*_model.json", "report_format.json", "fonts/*.ttf", "fonts/LICENSE*"]

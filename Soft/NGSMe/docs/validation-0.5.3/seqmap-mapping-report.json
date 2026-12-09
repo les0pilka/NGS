@@ -1,0 +1,90 @@
+{
+  "commands_file": "commands-executed.json",
+  "exit_code": 0,
+  "jobs": [
+    {
+      "elapsed": 2.03,
+      "finished_at": "2026-11-15T11:51:33.303840Z",
+      "id": "J0001",
+      "metrics": {
+        "alignment_rows": 70,
+        "input_reads": 70,
+        "paired_mapping": false,
+        "qualities_used": false,
+        "reads_with_at_least_one_match": 70,
+        "reads_with_match_percent": 100.0
+      },
+      "phase": "Выполнено",
+      "sample_id": "control 0",
+      "started_at": "2026-11-15T11:51:31.273017Z",
+      "status": "succeeded"
+    },
+    {
+      "elapsed": 2.03,
+      "finished_at": "2026-11-15T11:51:33.301519Z",
+      "id": "J0002",
+      "metrics": {
+        "alignment_rows": 80,
+        "input_reads": 80,
+        "paired_mapping": false,
+        "qualities_used": false,
+        "reads_with_at_least_one_match": 80,
+        "reads_with_match_percent": 100.0
+      },
+      "phase": "Выполнено",
+      "sample_id": "control 1",
+      "started_at": "2026-11-15T11:51:31.273318Z",
+      "status": "succeeded"
+    }
+  ],
+  "limitations": [
+    "Общий файл не означает объединения биологических образцов: происхождение сохранено.",
+    "Картирование не доказывает правильность референса; фильтрация и удаление дубликатов не выполняются."
+  ],
+  "merge": {
+    "files": [
+      "combined.tsv"
+    ],
+    "format": "NGSMe SeqMap batch TSV 1.0",
+    "per_job": {
+      "J0001": 70,
+      "J0002": 80
+    },
+    "records": 150,
+    "sha256": {
+      "combined.tsv": "6421205c5c36574c4f5a2a01a34cb3099df0f79efb105f736aaa596a2f4a1eed"
+    },
+    "status": "verified",
+    "verification": "strict native seven-column TSV; exact record counts; original identifiers and namespaced probe IDs"
+  },
+  "ngsme_version": "0.5.3",
+  "reason": "",
+  "reference": {
+    "normalized_sha256": "e99fafa342be7db47044bcad7983730b588c847d52d3d09f39d2fa9918e2f76f",
+    "sequences": {
+      "control": 31000
+    },
+    "snapshot_policy": "exact uncompressed bytes",
+    "total_bases": 31000
+  },
+  "schema_version": "2.0.0",
+  "settings": {
+    "assembly": "control503",
+    "library": "dna",
+    "mode": "se",
+    "options": {
+      "available_memory_mb": 512,
+      "indels": 0,
+      "mismatches": 2
+    },
+    "organism": "synthetic control",
+    "parallel_jobs": 2,
+    "platform": "illumina",
+    "reference": "/home/user/projects/ngsme-053-stage/validation-final-native/inputs 1794743442446957961/reference.fa",
+    "sample_id": "acceptance",
+    "sort_memory_mb": 256,
+    "threads": 1,
+    "tool": "seqmap"
+  },
+  "status": "succeeded"
+}

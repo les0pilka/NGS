@@ -1,0 +1,15 @@
+{
+  "synthetic_example": true,
+  "quality_tail": {
+    "median_threshold": 20,
+    "min_nt": 5,
+    "min_fraction": 0.05,
+    "min_support_reads": 100,
+    "min_support_fraction": 0.05
+  },
+  "proposal": {
+    "window_size": 4,
+    "mean_quality": 20
+  },
+  "biological_validation": "not_performed"
+}

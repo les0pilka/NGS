@@ -1,0 +1,32 @@
+{
+  "project": "/home/user/projects/ngsme-053-post1-stage/NGSMe-0.5.3-post1/projects/Batch acceptance 1794766705772869798",
+  "cases": [
+    {
+      "case": "minimap2-se",
+      "status": "passed",
+      "seconds": 17.38,
+      "directory": "/home/user/projects/ngsme-053-post1-stage/NGSMe-0.5.3-post1/projects/Batch acceptance 1794766705772869798/Mapping/20261115-211830-minimap2-9a8984bd",
+      "records": 150,
+      "sample_id": "acceptance",
+      "sample_verified": true
+    },
+    {
+      "case": "minimap2-pe",
+      "status": "passed",
+      "seconds": 17.68,
+      "directory": "/home/user/projects/ngsme-053-post1-stage/NGSMe-0.5.3-post1/projects/Batch acceptance 1794766705772869798/Mapping/20261115-211847-minimap2-4ac94c79",
+      "records": 300,
+      "sample_id": "acceptance",
+      "sample_verified": true
+    },
+    {
+      "case": "seqmap-se",
+      "status": "passed",
+      "seconds": 6.28,
+      "directory": "/home/user/projects/ngsme-053-post1-stage/NGSMe-0.5.3-post1/projects/Batch acceptance 1794766705772869798/Mapping/20261115-211903-seqmap-bee414ae",
+      "records": 150,
+      "sample_id": "acceptance",
+      "sample_verified": true
+    }
+  ]
+}

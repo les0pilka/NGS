@@ -1,0 +1,66 @@
+{
+  "scope": "All 4 million original human R1 reads, four actual SeqMap workers with one million reads each; short synthetic reference for memory/startup regression, NOT whole-genome validation",
+  "measurement": {
+    "argv": [
+      "bash",
+      "/home/user/projects/ngsme-052-post1-stage/ngsme.sh",
+      "--map",
+      "--project",
+      "SeqMap post1 4M loading check",
+      "--config",
+      "/home/user/projects/ngsme-052-post1-stage/projects/SeqMap post1 4M loading check/Validation/four-million-read-memory-check.json"
+    ],
+    "exit_code": 0,
+    "wall_seconds": 133.14633232999995,
+    "label": "four-million-read-memory-check",
+    "memory_method": "sampled sum across complete descendant tree; RSS double-counts shared pages; PSS apportions them",
+    "sampling_sleep_seconds": 0.05,
+    "samples_count": 2505,
+    "max_rss_mib": 3531.33203125,
+    "max_pss_mib": 3398.2998046875,
+    "max_native_processes": 4,
+    "directory": "/home/user/projects/ngsme-052-post1-stage/projects/SeqMap post1 4M loading check/Mapping/20261115-123031-seqmap-12e70ac1",
+    "alignment_rows": 0
+  },
+  "memory_budget": {
+    "hard_limit": false,
+    "meaning": "SeqMap /available_memory estimate; disables allocation-based detection, not an OS memory limit",
+    "per_process_mib": 2344,
+    "policy": "Linux available RAM minus max(1 GiB,25%), divided among workers",
+    "requested_per_process_mib": null,
+    "reserved_bytes": 3277461504,
+    "source": {
+      "cgroup_limits": [],
+      "effective_available_bytes": 13109846016,
+      "mem_available_bytes": 13109846016
+    },
+    "workers": 4
+  },
+  "chunks": [
+    {
+      "reads": 1000000,
+      "fastq_sha256": "c0b299483a9d3ca6c3a4d89e61b66c713208a638224d269b9904c8e3ce8d4607"
+    },
+    {
+      "reads": 1000000,
+      "fastq_sha256": "9eb8112e2f0186f0a56150c095c260e1bf40508abc668ec3706ce2bca0139c06"
+    },
+    {
+      "reads": 1000000,
+      "fastq_sha256": "7e53b27094ed5ed39beaaaf8df1e579521b646e49955b172eeb5b5eb52e62c59"
+    },
+    {
+      "reads": 1000000,
+      "fastq_sha256": "21b55583d02e0835cf7ce3483c73b4e6eed5dc5707b28a3e747e5e2238b5caad"
+    }
+  ],
+  "metrics": {
+    "alignment_rows": 0,
+    "input_reads": 4000000,
+    "paired_mapping": false,
+    "qualities_used": false,
+    "reads_with_at_least_one_match": 0,
+    "reads_with_match_percent": 0.0
+  },
+  "history_valid": true
+}

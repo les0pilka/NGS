@@ -1,0 +1,114 @@
+[
+  {
+    "case": "minimap2-se",
+    "status": "passed",
+    "seconds": 20.93,
+    "directory": "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145048-minimap2-17333fe2",
+    "records": 150
+  },
+  {
+    "case": "minimap2-pe",
+    "status": "passed",
+    "seconds": 22.01,
+    "directory": "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145110-minimap2-d9791638",
+    "records": 300
+  },
+  {
+    "case": "seqmap-se",
+    "status": "passed",
+    "seconds": 7.85,
+    "directory": "/home/user/projects/ngsme-053-stage/release-check/NGSMe-0.5.3/projects/Batch acceptance 1794743442446684977/Mapping/20261115-145129-seqmap-6057211d",
+    "records": 150
+  },
+  {
+    "case": "graphmap-se",
+    "status": "passed",
+    "seconds": 20.17,
+    "directory": "/home/user/projects/ngsme-053-stage/projects/Batch acceptance 1794742714725780891/Mapping/20261115-143840-graphmap-3d60b805",
+    "records": 24
+  },
+  {
+    "case": "gem3-mapper-se",
+    "status": "passed",
+    "seconds": 23.5,
+    "directory": "/home/user/projects/ngsme-053-stage/projects/Batch acceptance 1794742714725780891/Mapping/20261115-143903-gem3-mapper-2f940c03",
+    "records": 150
+  },
+  {
+    "case": "gem3-mapper-pe",
+    "status": "passed",
+    "seconds": 26.05,
+    "directory": "/home/user/projects/ngsme-053-stage/projects/Batch acceptance 1794742714725780891/Mapping/20261115-143927-gem3-mapper-2d7f0346",
+    "records": 300
+  },
+  {
+    "case": "dragmap-se",
+    "status": "passed",
+    "seconds": 23.05,
+    "directory": "/home/user/projects/ngsme-053-stage/projects/Batch acceptance 1794742714725780891/Mapping/20261115-143951-dragmap-7b193a51",
+    "records": 150
+  },
+  {
+    "case": "dragmap-pe",
+    "status": "passed",
+    "seconds": 26.46,
+    "directory": "/home/user/projects/ngsme-053-stage/projects/Batch acceptance 1794742714725780891/Mapping/20261115-144016-dragmap-518b0f02",
+    "records": 300
+  },
+  {
+    "case": "hisat-3n-se",
+    "status": "passed",
+    "seconds": 28.14,
+    "directory": "/home/user/projects/ngsme-053-stage/projects/Batch acceptance 1794742714725780891/Mapping/20261115-144046-hisat-3n-7d89094d",
+    "records": 150
+  },
+  {
+    "case": "hisat-3n-pe",
+    "status": "passed",
+    "seconds": 28.09,
+    "directory": "/home/user/projects/ngsme-053-stage/projects/Batch acceptance 1794742714725780891/Mapping/20261115-144114-hisat-3n-4e7c694a",
+    "records": 300
+  },
+  {
+    "case": "nextgenmap-se",
+    "status": "passed",
+    "seconds": 27.21,
+    "directory": "/home/user/projects/ngsme-053-stage/projects/Batch acceptance 1794742714725780891/Mapping/20261115-144140-nextgenmap-62497842",
+    "records": 150
+  },
+  {
+    "case": "nextgenmap-pe",
+    "status": "passed",
+    "seconds": 30.08,
+    "directory": "/home/user/projects/ngsme-053-stage/projects/Batch acceptance 1794742714725780891/Mapping/20261115-144208-nextgenmap-8f650f07",
+    "records": 300
+  },
+  {
+    "case": "bwa-se",
+    "status": "passed",
+    "seconds": 28.84,
+    "directory": "/home/user/projects/ngsme-053-stage/projects/Batch acceptance 1794742714725780891/Mapping/20261115-144239-bwa-0424b4db",
+    "records": 150
+  },
+  {
+    "case": "bwa-pe",
+    "status": "passed",
+    "seconds": 32.04,
+    "directory": "/home/user/projects/ngsme-053-stage/projects/Batch acceptance 1794742714725780891/Mapping/20261115-144309-bwa-d5705eed",
+    "records": 300
+  },
+  {
+    "case": "hisat2-se",
+    "status": "passed",
+    "seconds": 31.37,
+    "directory": "/home/user/projects/ngsme-053-stage/projects/Batch acceptance 1794742714725780891/Mapping/20261115-144343-hisat2-c5731e25",
+    "records": 150
+  },
+  {
+    "case": "hisat2-pe",
+    "status": "passed",
+    "seconds": 34.19,
+    "directory": "/home/user/projects/ngsme-053-stage/projects/Batch acceptance 1794742714725780891/Mapping/20261115-144416-hisat2-33e49486",
+    "records": 300
+  }
+]

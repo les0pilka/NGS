@@ -1,0 +1,513 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fastqc-analyzer:result:1.1.0",
+  "title": "FastQC Analyzer result 1.0.0 / 1.1.0",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "analyzer_version",
+    "ruleset_version",
+    "sample_id",
+    "input_reports",
+    "fastqc_version",
+    "analysis_context",
+    "decision",
+    "summary",
+    "reads",
+    "findings",
+    "recommendations",
+    "warnings",
+    "missing_data"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "enum": [
+        "1.0.0",
+        "1.1.0"
+      ]
+    },
+    "analyzer_version": {
+      "type": "string"
+    },
+    "ruleset_version": {
+      "type": "string"
+    },
+    "sample_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision": {
+      "$ref": "#/$defs/decision"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "input_reports": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "side",
+          "path",
+          "sha256",
+          "source_filename"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "side": {
+            "enum": [
+              "SE",
+              "R1",
+              "R2"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "source_filename": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "fastqc_version": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "analysis_context": {
+      "type": "object",
+      "required": [
+        "mode",
+        "metadata",
+        "rules",
+        "config_sha256",
+        "supported",
+        "analysis_complete",
+        "all_core_data_available",
+        "limitations"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "se",
+            "pe"
+          ]
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "rules": {
+          "type": "object"
+        },
+        "config_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "supported": {
+          "type": "boolean"
+        },
+        "analysis_complete": {
+          "type": "boolean"
+        },
+        "all_core_data_available": {
+          "type": "boolean"
+        },
+        "limitations": {
+          "$ref": "#/$defs/strings"
+        }
+      }
+    },
+    "reads": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 2,
+      "propertyNames": {
+        "enum": [
+          "SE",
+          "R1",
+          "R2"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "metrics",
+          "derived_metrics",
+          "module_statuses",
+          "data_complete",
+          "decision"
+        ],
+        "properties": {
+          "metrics": {
+            "type": "object"
+          },
+          "derived_metrics": {
+            "type": "object"
+          },
+          "module_statuses": {
+            "type": "object"
+          },
+          "data_complete": {
+            "type": "boolean"
+          },
+          "decision": {
+            "$ref": "#/$defs/decision"
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "recommendations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/recommendation"
+      }
+    },
+    "warnings": {
+      "$ref": "#/$defs/strings"
+    },
+    "missing_data": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "side",
+          "module",
+          "reason",
+          "required_for_decision"
+        ],
+        "properties": {
+          "side": {
+            "$ref": "#/$defs/side"
+          },
+          "module": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "required_for_decision": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "variant_plan": {
+      "type": "object",
+      "required": [
+        "plan_version",
+        "status",
+        "tool",
+        "mode",
+        "requested_count",
+        "weaker_count",
+        "candidate_index",
+        "stronger_count",
+        "blocked_reasons",
+        "basis_finding_ids",
+        "assumptions",
+        "variants"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "status": {
+          "enum": [
+            "ready",
+            "blocked"
+          ]
+        },
+        "tool": {
+          "enum": [
+            "fastp",
+            "trimmomatic"
+          ]
+        },
+        "mode": {
+          "enum": [
+            "se",
+            "pe"
+          ]
+        },
+        "requested_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 21
+        },
+        "weaker_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 21
+        },
+        "candidate_index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 21
+        },
+        "stronger_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 21
+        },
+        "blocked_reasons": {
+          "$ref": "#/$defs/strings"
+        },
+        "basis_finding_ids": {
+          "$ref": "#/$defs/strings"
+        },
+        "assumptions": {
+          "$ref": "#/$defs/strings"
+        },
+        "variants": {
+          "type": "array",
+          "maxItems": 21,
+          "items": {
+            "type": "object",
+            "required": [
+              "index",
+              "id",
+              "role",
+              "label",
+              "parameters",
+              "rationale",
+              "limitations"
+            ],
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 21
+              },
+              "id": {
+                "type": "string"
+              },
+              "role": {
+                "enum": [
+                  "weaker",
+                  "candidate",
+                  "stronger"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "rationale": {
+                "type": "string"
+              },
+              "limitations": {
+                "$ref": "#/$defs/strings"
+              },
+              "parameters": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "quality_threshold",
+                  "window_size",
+                  "minimum_length",
+                  "adapter_policy",
+                  "adapter_sequences"
+                ],
+                "properties": {
+                  "quality_threshold": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40
+                  },
+                  "window_size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000
+                  },
+                  "minimum_length": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "adapter_policy": {
+                    "enum": [
+                      "off",
+                      "auto",
+                      "provided"
+                    ]
+                  },
+                  "adapter_sequences": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[ACGTN]+$"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "strings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "side": {
+      "enum": [
+        "SE",
+        "R1",
+        "R2",
+        "R1/R2"
+      ]
+    },
+    "decision": {
+      "enum": [
+        "RECOMMENDED",
+        "CONSIDER",
+        "NOT_INDICATED",
+        "INSUFFICIENT_DATA"
+      ]
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "id",
+        "code",
+        "source",
+        "values",
+        "units",
+        "side",
+        "region",
+        "severity",
+        "explanation"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "values": {
+          "type": "object"
+        },
+        "units": {
+          "type": "object"
+        },
+        "side": {
+          "$ref": "#/$defs/side"
+        },
+        "region": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "info",
+            "warning",
+            "high"
+          ]
+        },
+        "explanation": {
+          "type": "string"
+        }
+      }
+    },
+    "recommendation": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "side",
+        "strength",
+        "summary",
+        "explanation",
+        "finding_ids",
+        "limitations"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "ADAPTER_TRIMMING",
+            "QUALITY_TRIMMING",
+            "N_FILTERING",
+            "INVESTIGATION",
+            "NO_ACTION"
+          ]
+        },
+        "side": {
+          "$ref": "#/$defs/side"
+        },
+        "strength": {
+          "$ref": "#/$defs/decision"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "finding_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "limitations": {
+          "$ref": "#/$defs/strings"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": "1.1.0"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "variant_plan"
+        ]
+      }
+    }
+  ]
+}

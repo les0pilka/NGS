@@ -1,0 +1,140 @@
+{
+  "version": "0.5.1",
+  "date": "2026-11-12",
+  "python_tests": {
+    "passed": 177,
+    "platform": "Ubuntu-24.04"
+  },
+  "bash_checks": {
+    "passed": 100,
+    "external_tools": "mocked in this suite"
+  },
+  "real_menu": {
+    "project": "/home/user/projects/NGSMe/projects/Version 0.5.1 validation 1794499730781134631",
+    "new_project_fasta": true,
+    "reference": "gzip with spaces",
+    "metadata_automatic": true,
+    "history_valid": true,
+    "runs": [
+      {
+        "tool": "seqmap",
+        "status": "succeeded",
+        "metrics": {
+          "alignment_rows": 20,
+          "input_reads": 20,
+          "paired_mapping": false,
+          "qualities_used": false,
+          "reads_with_at_least_one_match": 20,
+          "reads_with_match_percent": 100.0
+        }
+      },
+      {
+        "tool": "minimap2",
+        "status": "succeeded",
+        "metrics": {
+          "samtools_flagstat": {
+            "QC-failed reads": {
+              "duplicates": 0,
+              "mapped": 0,
+              "mapped %": null,
+              "paired in sequencing": 0,
+              "primary": 0,
+              "primary duplicates": 0,
+              "primary mapped": 0,
+              "primary mapped %": null,
+              "properly paired": 0,
+              "properly paired %": null,
+              "read1": 0,
+              "read2": 0,
+              "secondary": 0,
+              "singletons": 0,
+              "singletons %": null,
+              "supplementary": 0,
+              "total": 0,
+              "with itself and mate mapped": 0,
+              "with mate mapped to a different chr": 0,
+              "with mate mapped to a different chr (mapQ >= 5)": 0
+            },
+            "QC-passed reads": {
+              "duplicates": 0,
+              "mapped": 40,
+              "mapped %": 100.0,
+              "paired in sequencing": 40,
+              "primary": 40,
+              "primary duplicates": 0,
+              "primary mapped": 40,
+              "primary mapped %": 100.0,
+              "properly paired": 40,
+              "properly paired %": 100.0,
+              "read1": 20,
+              "read2": 20,
+              "secondary": 0,
+              "singletons": 0,
+              "singletons %": 0.0,
+              "supplementary": 0,
+              "total": 40,
+              "with itself and mate mapped": 40,
+              "with mate mapped to a different chr": 0,
+              "with mate mapped to a different chr (mapQ >= 5)": 0
+            }
+          }
+        }
+      }
+    ]
+  },
+  "mytest_seqmap": {
+    "status": "verified",
+    "scope": "all TSV rows; independent FASTA coordinates, strand, input sequence, substitution counts",
+    "alignment_rows": 28865,
+    "input_reads": 1000,
+    "reads_with_match": 915,
+    "reads_without_match": 85,
+    "plus_strand_rows": 13054,
+    "minus_strand_rows": 15811,
+    "reference_sequences_with_matches": 301,
+    "maximum_substitutions": 2,
+    "reference_sequences": 705,
+    "reference_bases": 3298430636
+  },
+  "reference_metadata": {
+    "fields": {
+      "assembly": {
+        "candidates": [
+          {
+            "example": "NC_000001.11 Homo sapiens chromosome 1, GRCh38.p14 Primary Assembly",
+            "headers": 704,
+            "value": "GRCh38.p14"
+          }
+        ],
+        "status": "detected",
+        "value": "GRCh38.p14"
+      },
+      "organism": {
+        "candidates": [
+          {
+            "example": "NC_000001.11 Homo sapiens chromosome 1, GRCh38.p14 Primary Assembly",
+            "headers": 705,
+            "value": "Homo sapiens"
+          }
+        ],
+        "status": "detected",
+        "value": "Homo sapiens"
+      }
+    },
+    "headers_scanned": 705,
+    "limitations": [
+      "Заголовки не доказывают соответствие последовательностей заявленной сборке.",
+      "Имя файла и имя каталога не используются для определения организма или сборки."
+    ],
+    "reference": "/home/user/projects/NGSMe/projects/mytest/Fasta/GCF_000001405.40_GRCh38.p14_genomic.fna",
+    "schema_version": "1.0.0",
+    "source": "fasta_headers",
+    "warnings": [
+      "assembly: сведения указаны не во всех заголовках."
+    ]
+  },
+  "full_cycle_unchanged": {
+    "lib/full_cycle.sh": "534732307675cb54657b9c99959ff30e1fac43b51d6dc1f52089a0dcd60b3039",
+    "ngsme_history/cycle.py": "5db6a273ca9a9f2c12be58bb7f5b72024cba5e33090346b122b7729f2cc0d9ba"
+  }
+}

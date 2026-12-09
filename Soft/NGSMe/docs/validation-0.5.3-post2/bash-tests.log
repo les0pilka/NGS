@@ -1,0 +1,102 @@
+PASS: Bash syntax
+PASS: Reuse existing environments with spaces; return to menu
+PASS: Create nine isolated environments and verify commands
+PASS: Idempotent second run
+PASS: Fullscreen installer progresses from an instant missing-analyzer search to installation and returns to menu
+PASS: Install only the eighteen missing packages
+PASS: SRA requires both commands in the same environment
+PASS: Broken external software is replaced in private environments
+PASS: Ignore tools inherited from the outer PATH
+PASS: Installation failure is logged and other installations continue
+PASS: Reject successful installation with failed probe; repair owned environment
+PASS: Malformed JSON prevents unsafe fallback installation
+PASS: Conda enumeration errors stop preparation
+PASS: Missing conda explains the prerequisite and returns to menu
+PASS: Refuse to modify an unowned environment at a reserved path
+PASS: Interrupted creation uses a new prefix and preserves previous files
+PASS: Respect an existing installation lock
+PASS: Invalid choice, clean exit and EOF
+PASS: Full-screen frame, large title, bottom menu and intact borders
+PASS: Create project with spaces, show data folder, open project menu
+PASS: Duplicate project preserves existing data
+PASS: Reject project path traversal and support cancellation
+PASS: Empty project list returns to main menu
+PASS: List directories only and open selected project by number
+PASS: Paginate long project lists with stable numeric selection
+PASS: Download run, convert paired and unpaired reads, preserve SRA cache
+PASS: Repeated accession does not overwrite source data
+PASS: Single-end run is supported
+PASS: Regression: reuse nested SRR41426790 cache in a Cyrillic project
+PASS: Resolve an existing SRA Lite file as well as normal SRA
+PASS: Reject successful prefetch without a readable nonempty SRA file
+PASS: Reject study IDs before running SRA Toolkit
+PASS: Network failure stops conversion; a later retry completes
+PASS: Keep failed or empty conversion out of the input data folder
+PASS: Validate FASTQ content and normalize truncated .fas extensions
+PASS: Reject real FASTA content despite a .fas filename and zero exit code
+PASS: Check total output reads against fasterq-dump statistics
+PASS: Recover completed 0.2.1 conversion without downloading or converting again
+PASS: Recovery validates all records and preserves every file on failure
+PASS: FastQC processes four input extensions and saves HTML/ZIP reports
+PASS: FastQC continues after failure; missing new outputs cannot reuse old success
+PASS: Detect output filename collisions before processing
+PASS: Empty FastQ directory has a useful message
+PASS: Missing analysis tool directs user to software installation
+PASS: Concurrent operations on the same project are blocked
+PASS: Resolve a relative conda executable before changing directories
+PASS: Cyrillic project name
+PASS: Project actions and borders fit the 80x24 terminal
+PASS: Select an individual FASTQ for the next FastQC operation
+PASS: Select a directory recursively, including Trimmed, without duplicate reads
+PASS: An explicit empty selection never processes all files
+PASS: Paginate read files with stable numbers
+PASS: Reopening a project restores the default input selection
+PASS: trim-galore: menu execution, reports and history in mode 1
+PASS: trim-galore: menu execution, reports and history in mode 2
+PASS: trim-galore: failed execution preserves staging without false success
+PASS: cutadapt: menu execution, reports and history in mode 1
+PASS: cutadapt: menu execution, reports and history in mode 2
+PASS: cutadapt: failed execution preserves staging without false success
+PASS: bbduk: menu execution, reports and history in mode 1
+PASS: bbduk: menu execution, reports and history in mode 2
+PASS: bbduk: failed execution preserves staging without false success
+PASS: sickle-trim: menu execution, reports and history in mode 1
+PASS: sickle-trim: menu execution, reports and history in mode 2
+PASS: sickle-trim: failed execution preserves staging without false success
+PASS: fastp PE writes compressed pairs, unpaired reads, HTML and JSON; preserves inputs
+PASS: Repeated trimming saves a separate run and excludes previous output by default
+PASS: fastp SE respects the same explicit file selection as FastQC
+PASS: Trimmomatic PE receives correctly ordered paired/unpaired outputs
+PASS: Trimmomatic SE handles multiple selected inputs
+PASS: Unknown filenames require the user to identify R1 explicitly
+PASS: Read IDs and order are checked before paired-end trimming
+PASS: A paired batch cannot silently discard unmatched selected inputs
+PASS: Trimming error FAIL preserves staging and does not publish incomplete output
+PASS: Trimming error MISSING preserves staging and does not publish incomplete output
+PASS: Trimming error BAD preserves staging and does not publish incomplete output
+PASS: Trimming error NO_REPORT preserves staging and does not publish incomplete output
+PASS: Valid empty gzip outputs are accepted when all reads were filtered
+PASS: Missing fastp directs the user to installation
+PASS: Compressed PE reads with lane suffixes and Cyrillic project/file names
+PASS: Identical input basenames in different folders get distinct trimming outputs
+PASS: Selection, trimming and paginated nineteen-program installation fit the 80x24 frame
+PASS: FastQC automatically invokes the real Python analyzer and saves JSON/text
+PASS: User can skip interpretation after FastQC
+PASS: Analyze existing ZIPs without FASTQ; R1/R2 assignment is explicitly selected
+PASS: Corrupt FastQC input preserves ZIP, exit code and immutable stderr in valid history
+PASS: Missing Python prevents an unlogged operation and preserves prior FastQC results
+PASS: fastp se: four distinct independent variants, parameters, execution records and outputs
+PASS: fastp pe: four distinct independent variants, parameters, execution records and outputs
+PASS: trimmomatic se: four distinct independent variants, parameters, execution records and outputs
+PASS: trimmomatic pe: four distinct independent variants, parameters, execution records and outputs
+PASS: Failed variant is preserved and recorded while later variants complete
+PASS: Ready ZIP remains analyzable but trimming requires actual matching selected FASTQ
+PASS: Default analyzer uses its private interpreter directly, without conda run or base imports
+PASS: Analyzer wheel installation failure is recorded and repaired on retry
+PASS: Old analyzer build is replaced in the owned environment
+PASS: fastp adapter variants use exported confirmed sequences; unknown Trimmomatic adapters block execution
+PASS: trimmomatic adapter variants use exported confirmed sequences; unknown Trimmomatic adapters block execution
+PASS: Grouped length bin 150-152 with actual maximum 151 allows PE analysis and four independent variants
+PASS: Successful partial report exposes the blocked plan and exact missing module before looking for FASTQ
+
+All 100 checks passed. No real packages were installed.

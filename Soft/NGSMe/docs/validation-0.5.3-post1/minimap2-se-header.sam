@@ -1,0 +1,12 @@
+@HD	VN:1.6	SO:coordinate
+@SQ	SN:control	LN:31000
+@RG	ID:J0001	SM:acceptance
+@RG	ID:J0002	SM:acceptance
+@PG	ID:minimap2	PN:minimap2	VN:2.31-r1302	CL:minimap2 -ax sr -t 1 index/reference.mmi inputs/R1.fastq
+@PG	ID:samtools	PN:samtools	PP:minimap2	VN:1.25	CL:/home/user/.local/share/ngsme/envs/ngsme-bbmap/bin/samtools sort -@ 0 -m 256M -T sort-tmp -o alignments.sorted.bam merge-ready.sam
+@PG	ID:minimap2-4BCCEEF7	PN:minimap2	VN:2.31-r1302	CL:minimap2 -ax sr -t 1 index/reference.mmi inputs/R1.fastq
+@PG	ID:samtools-3FE5864C	PN:samtools	PP:minimap2-4BCCEEF7	VN:1.25	CL:/home/user/.local/share/ngsme/envs/ngsme-bbmap/bin/samtools sort -@ 0 -m 256M -T sort-tmp -o alignments.sorted.bam merge-ready.sam
+@PG	ID:samtools.1	PN:samtools	PP:samtools	VN:1.25	CL:/home/user/.local/share/ngsme/envs/ngsme-bbmap/bin/samtools merge -@ 0 -o .combined.bam -b merge-inputs.txt
+@PG	ID:samtools.2	PN:samtools	PP:samtools-3FE5864C	VN:1.25	CL:/home/user/.local/share/ngsme/envs/ngsme-bbmap/bin/samtools merge -@ 0 -o .combined.bam -b merge-inputs.txt
+@PG	ID:samtools.3	PN:samtools	PP:samtools.1	VN:1.25	CL:/home/user/.local/share/ngsme/envs/ngsme-bbmap/bin/samtools view -H /home/user/projects/ngsme-053-post1-stage/NGSMe-0.5.3-post1/projects/Batch acceptance 1794766705772869798/Mapping/20261115-211830-minimap2-9a8984bd/combined.bam
+@PG	ID:samtools.4	PN:samtools	PP:samtools.2	VN:1.25	CL:/home/user/.local/share/ngsme/envs/ngsme-bbmap/bin/samtools view -H /home/user/projects/ngsme-053-post1-stage/NGSMe-0.5.3-post1/projects/Batch acceptance 1794766705772869798/Mapping/20261115-211830-minimap2-9a8984bd/combined.bam

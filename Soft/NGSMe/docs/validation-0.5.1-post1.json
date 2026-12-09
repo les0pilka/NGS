@@ -1,0 +1,123 @@
+{
+  "release": "0.5.1-post1",
+  "date": "2026-11-12",
+  "python_tests": 181,
+  "terminal_tests_included": 4,
+  "installer_bounded_wait_tests": 5,
+  "real_terminal_cases": [
+    {
+      "case": "success",
+      "status": "succeeded",
+      "process_exit_code": 0,
+      "native_mapper_pid": null,
+      "history_valid": true,
+      "lock_released": true,
+      "directory": "/tmp/ngsme-ui-validation-NvoeNI/projects/Mapping UI 1794510266582576212/Mapping/20261112-220430-seqmap-e26e5f96"
+    },
+    {
+      "case": "q",
+      "status": "cancelled",
+      "process_exit_code": 0,
+      "native_mapper_pid": 451553,
+      "history_valid": true,
+      "lock_released": true,
+      "directory": "/tmp/ngsme-ui-validation-NvoeNI/projects/Mapping UI 1794510266582576212/Mapping/20261112-220445-seqmap-ca6f7315"
+    },
+    {
+      "case": "ctrl-c",
+      "status": "cancelled",
+      "process_exit_code": 130,
+      "native_mapper_pid": 451670,
+      "history_valid": true,
+      "lock_released": true,
+      "directory": "/tmp/ngsme-ui-validation-NvoeNI/projects/Mapping UI 1794510266582576212/Mapping/20261112-220451-seqmap-6f354d61"
+    },
+    {
+      "case": "prepare-q",
+      "status": "cancelled",
+      "process_exit_code": 0,
+      "native_mapper_pid": null,
+      "history_valid": true,
+      "lock_released": true,
+      "directory": "/tmp/ngsme-ui-validation-NvoeNI/projects/Mapping UI 1794510266582576212/Mapping/20261112-220456-seqmap-8527a88f"
+    }
+  ],
+  "paired_menu": {
+    "project": "/tmp/ngsme-ui-validation-NvoeNI/projects/Version 0.5.1 validation 1794510428774668066",
+    "new_project_fasta": true,
+    "reference": "gzip with spaces",
+    "metadata_automatic": true,
+    "history_valid": true,
+    "runs": [
+      {
+        "tool": "seqmap",
+        "status": "succeeded",
+        "metrics": {
+          "alignment_rows": 20,
+          "input_reads": 20,
+          "paired_mapping": false,
+          "qualities_used": false,
+          "reads_with_at_least_one_match": 20,
+          "reads_with_match_percent": 100.0
+        }
+      },
+      {
+        "tool": "minimap2",
+        "status": "succeeded",
+        "metrics": {
+          "samtools_flagstat": {
+            "QC-failed reads": {
+              "duplicates": 0,
+              "mapped": 0,
+              "mapped %": null,
+              "paired in sequencing": 0,
+              "primary": 0,
+              "primary duplicates": 0,
+              "primary mapped": 0,
+              "primary mapped %": null,
+              "properly paired": 0,
+              "properly paired %": null,
+              "read1": 0,
+              "read2": 0,
+              "secondary": 0,
+              "singletons": 0,
+              "singletons %": null,
+              "supplementary": 0,
+              "total": 0,
+              "with itself and mate mapped": 0,
+              "with mate mapped to a different chr": 0,
+              "with mate mapped to a different chr (mapQ >= 5)": 0
+            },
+            "QC-passed reads": {
+              "duplicates": 0,
+              "mapped": 40,
+              "mapped %": 100.0,
+              "paired in sequencing": 40,
+              "primary": 40,
+              "primary duplicates": 0,
+              "primary mapped": 40,
+              "primary mapped %": 100.0,
+              "properly paired": 40,
+              "properly paired %": 100.0,
+              "read1": 20,
+              "read2": 20,
+              "secondary": 0,
+              "singletons": 0,
+              "singletons %": 0.0,
+              "supplementary": 0,
+              "total": 40,
+              "with itself and mate mapped": 40,
+              "with mate mapped to a different chr": 0,
+              "with mate mapped to a different chr (mapQ >= 5)": 0
+            }
+          }
+        }
+      }
+    ]
+  },
+  "analyzer_wheel_unchanged_sha256": "a5e4f6288662119070c975bbb4a5ac7e396ae201caf62035e0a2f15e448736b2",
+  "full_cycle_unchanged": {
+    "lib/full_cycle.sh": "534732307675cb54657b9c99959ff30e1fac43b51d6dc1f52089a0dcd60b3039",
+    "ngsme_history/cycle.py": "5db6a273ca9a9f2c12be58bb7f5b72024cba5e33090346b122b7729f2cc0d9ba"
+  }
+}

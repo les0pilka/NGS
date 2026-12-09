@@ -1,0 +1,183 @@
+{
+  "binary_sha256": "603cd5abae215f7b15c2d0b32d0969f165aff5f8dc5b028eeeed423072a35cd2",
+  "cases": [
+    {
+      "baseline_command": [
+        "/home/user/.local/share/ngsme/envs/ngsme-seqmap/bin/seqmap",
+        "2",
+        "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Validation/proof-mixed-indels0/all probes.fa",
+        "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Controls/control genome.fa",
+        "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Validation/proof-mixed-indels0/sequential.tsv",
+        "/output_all_matches",
+        "/allow_insdel:0"
+      ],
+      "baseline_rows": 20,
+      "multiset_sha256": "3e5daf2f697341720225b7d1e481c327c5aedf13c4a29b50717bcf916bfc6067",
+      "name": "proof-mixed-indels0",
+      "reads": 27,
+      "runs": [
+        {
+          "alignment_rows": 20,
+          "directory": "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Mapping/20261115-102642-seqmap-fbde23bf",
+          "equivalent": true,
+          "processes": 1
+        },
+        {
+          "alignment_rows": 20,
+          "directory": "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Mapping/20261115-102654-seqmap-5751daa1",
+          "equivalent": true,
+          "processes": 2
+        },
+        {
+          "alignment_rows": 20,
+          "directory": "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Mapping/20261115-102702-seqmap-549f0ae5",
+          "equivalent": true,
+          "processes": 4
+        }
+      ]
+    },
+    {
+      "baseline_command": [
+        "/home/user/.local/share/ngsme/envs/ngsme-seqmap/bin/seqmap",
+        "2",
+        "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Validation/proof-mixed-indels1/all probes.fa",
+        "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Controls/control genome.fa",
+        "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Validation/proof-mixed-indels1/sequential.tsv",
+        "/output_all_matches",
+        "/allow_insdel:1"
+      ],
+      "baseline_rows": 28,
+      "multiset_sha256": "f519560729c73db311459e0b9766c24175ca1e35dd0034171cae3bbc58aceb7f",
+      "name": "proof-mixed-indels1",
+      "reads": 27,
+      "runs": [
+        {
+          "alignment_rows": 28,
+          "directory": "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Mapping/20261115-102716-seqmap-24a99e6b",
+          "equivalent": true,
+          "processes": 1
+        },
+        {
+          "alignment_rows": 28,
+          "directory": "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Mapping/20261115-102729-seqmap-5bdc92a6",
+          "equivalent": true,
+          "processes": 2
+        },
+        {
+          "alignment_rows": 28,
+          "directory": "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Mapping/20261115-102740-seqmap-89840cc7",
+          "equivalent": true,
+          "processes": 4
+        }
+      ]
+    },
+    {
+      "baseline_command": [
+        "/home/user/.local/share/ngsme/envs/ngsme-seqmap/bin/seqmap",
+        "2",
+        "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Validation/proof-mixed-indels2/all probes.fa",
+        "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Controls/control genome.fa",
+        "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Validation/proof-mixed-indels2/sequential.tsv",
+        "/output_all_matches",
+        "/allow_insdel:2"
+      ],
+      "baseline_rows": 28,
+      "multiset_sha256": "f519560729c73db311459e0b9766c24175ca1e35dd0034171cae3bbc58aceb7f",
+      "name": "proof-mixed-indels2",
+      "reads": 27,
+      "runs": [
+        {
+          "alignment_rows": 28,
+          "directory": "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Mapping/20261115-102752-seqmap-1385d314",
+          "equivalent": true,
+          "processes": 1
+        },
+        {
+          "alignment_rows": 28,
+          "directory": "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Mapping/20261115-102805-seqmap-849d1ea2",
+          "equivalent": true,
+          "processes": 2
+        },
+        {
+          "alignment_rows": 28,
+          "directory": "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Mapping/20261115-102816-seqmap-80ef10f9",
+          "equivalent": true,
+          "processes": 4
+        }
+      ]
+    },
+    {
+      "baseline_command": [
+        "/home/user/.local/share/ngsme/envs/ngsme-seqmap/bin/seqmap",
+        "2",
+        "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Validation/proof-short-indels0/all probes.fa",
+        "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Controls/control genome.fa",
+        "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Validation/proof-short-indels0/sequential.tsv",
+        "/output_all_matches",
+        "/allow_insdel:0"
+      ],
+      "baseline_rows": 8,
+      "multiset_sha256": "440fdea72407343e3677f5697d1ee630037de3bda8821b074a183cfe475fdc7f",
+      "name": "proof-short-indels0",
+      "reads": 8,
+      "runs": [
+        {
+          "alignment_rows": 8,
+          "directory": "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Mapping/20261115-102831-seqmap-cb24ca41",
+          "equivalent": true,
+          "processes": 1
+        },
+        {
+          "alignment_rows": 8,
+          "directory": "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Mapping/20261115-102846-seqmap-f75c79b4",
+          "equivalent": true,
+          "processes": 2
+        },
+        {
+          "alignment_rows": 8,
+          "directory": "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Mapping/20261115-102856-seqmap-560742b7",
+          "equivalent": true,
+          "processes": 4
+        }
+      ]
+    },
+    {
+      "baseline_command": [
+        "/home/user/.local/share/ngsme/envs/ngsme-seqmap/bin/seqmap",
+        "2",
+        "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Validation/proof-zero-indels0/all probes.fa",
+        "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Controls/control genome.fa",
+        "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Validation/proof-zero-indels0/sequential.tsv",
+        "/output_all_matches",
+        "/allow_insdel:0"
+      ],
+      "baseline_rows": 0,
+      "multiset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "proof-zero-indels0",
+      "reads": 8,
+      "runs": [
+        {
+          "alignment_rows": 0,
+          "directory": "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Mapping/20261115-102914-seqmap-2a0b55cb",
+          "equivalent": true,
+          "processes": 1
+        },
+        {
+          "alignment_rows": 0,
+          "directory": "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Mapping/20261115-102923-seqmap-5a84bca7",
+          "equivalent": true,
+          "processes": 2
+        },
+        {
+          "alignment_rows": 0,
+          "directory": "/home/user/projects/ngsme-052-stage/projects/SeqMap 0.5.2 validation/Mapping/20261115-102938-seqmap-4d290377",
+          "equivalent": true,
+          "processes": 4
+        }
+      ]
+    }
+  ],
+  "comparison": "multiset of all seven native TSV fields, including repeated rows; not output row order",
+  "reference_sha256": "c700ac335aa65cde8ac6a8584674ee865c7bdf3457b9a61e86ce2eebcebf4ab3",
+  "status": "passed"
+}

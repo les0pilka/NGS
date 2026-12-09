@@ -1,0 +1,16 @@
+{
+  "files": [
+    "combined.tsv"
+  ],
+  "format": "NGSMe SeqMap batch TSV 1.0",
+  "per_job": {
+    "J0001": 70,
+    "J0002": 80
+  },
+  "records": 150,
+  "sha256": {
+    "combined.tsv": "6421205c5c36574c4f5a2a01a34cb3099df0f79efb105f736aaa596a2f4a1eed"
+  },
+  "status": "verified",
+  "verification": "strict native seven-column TSV; exact record counts; original identifiers and namespaced probe IDs"
+}

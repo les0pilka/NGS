@@ -1,0 +1,18 @@
+  [...] Чтение окружений conda
+  [OK] Чтение окружений conda
+  [...] Поиск SeqMap
+  [OK] Поиск SeqMap
+  Проверка FASTQ, пары, референса и подготовка отдельного каталога...
+  Картирование: batch (1/1) — Ctrl+C для остановки
+Картирование: succeeded
+Образец: mytest-boundary-proof
+Заданий выполнено: 3 / 3
+J0001 original-J0001-probe573309: succeeded
+J0002 original-J0002-probe2559412: succeeded
+J0003 original-J0003-probe3607300: succeeded
+Итог: combined.tsv
+Причина: Все результаты проверены.
+Каталог: /home/user/projects/ngsme-053-post2-stage/NGSMe-0.5.3-post2/projects/Boundary proof 3 jobs/Mapping/20261116-132358-seqmap-c4c5f6dc
+Картирование завершено: /home/user/projects/ngsme-053-post2-stage/NGSMe-0.5.3-post2/projects/Boundary proof 3 jobs/Mapping/20261116-132358-seqmap-c4c5f6dc
+Журнал: /home/user/projects/ngsme-053-post2-stage/NGSMe-0.5.3-post2/projects/Boundary proof 3 jobs/logs/mapping-20261116-132353-CSx0nn.log
+Журнал NGSMe: /home/user/projects/ngsme-053-post2-stage/NGSMe-0.5.3-post2/projects/Boundary proof 3 jobs/logs/mapping-20261116-132353-CSx0nn.log

@@ -1,0 +1,249 @@
+{
+  "schema_version": "1.0.0",
+  "release": "0.5.0",
+  "date": "2026-11-10",
+  "environment": "Ubuntu 24.04 / WSL; Conda 26.9.4; Python 3.11.18",
+  "python_linux": {
+    "tests": 148,
+    "failures": 0,
+    "skips": 0
+  },
+  "python_windows": {
+    "tests": 148,
+    "failures": 0,
+    "skips": 6
+  },
+  "bash_regression": {
+    "checks": 100,
+    "passed": 100,
+    "external_tools": "test doubles"
+  },
+  "bounded_waits": {
+    "checks": 5,
+    "passed": 5
+  },
+  "real_installer": {
+    "available": 19,
+    "log": "/home/user/projects/ngsme-050-validation/installer-050.log"
+  },
+  "real_mapping": {
+    "project": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485",
+    "cases": [
+      {
+        "case": "graphmap-se",
+        "exit_code": 0,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151123-graphmap-44658220"
+      },
+      {
+        "case": "gem3-mapper-se",
+        "exit_code": 0,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151136-gem3-mapper-e9e9240c"
+      },
+      {
+        "case": "gem3-mapper-pe",
+        "exit_code": 0,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151154-gem3-mapper-b5ceda75"
+      },
+      {
+        "case": "dragmap-se",
+        "exit_code": 0,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151207-dragmap-f59483e8"
+      },
+      {
+        "case": "dragmap-pe",
+        "exit_code": 0,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151223-dragmap-8c3db446"
+      },
+      {
+        "case": "hisat-3n-se",
+        "exit_code": 0,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151238-hisat-3n-5de12c06"
+      },
+      {
+        "case": "hisat-3n-pe",
+        "exit_code": 0,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151252-hisat-3n-bb40eda1"
+      },
+      {
+        "case": "nextgenmap-se",
+        "exit_code": 0,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151308-nextgenmap-b9f49e71"
+      },
+      {
+        "case": "nextgenmap-pe",
+        "exit_code": 0,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151321-nextgenmap-0eca1018"
+      },
+      {
+        "case": "minimap2-se",
+        "exit_code": 0,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151338-minimap2-3f1d81c0"
+      },
+      {
+        "case": "minimap2-pe",
+        "exit_code": 0,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151351-minimap2-59fd37f6"
+      },
+      {
+        "case": "seqmap-se",
+        "exit_code": 0,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151402-seqmap-075bdcd3"
+      },
+      {
+        "case": "bwa-se",
+        "exit_code": 0,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151422-bwa-dd869ccc"
+      },
+      {
+        "case": "bwa-pe",
+        "exit_code": 0,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151436-bwa-0df1b14e"
+      },
+      {
+        "case": "hisat2-se",
+        "exit_code": 0,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151456-hisat2-a7c19c04"
+      },
+      {
+        "case": "hisat2-pe",
+        "exit_code": 0,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151511-hisat2-c41c3f49"
+      },
+      {
+        "case": "hisat3n-converted",
+        "exit_code": 0,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151529-hisat-3n-7dc22da6"
+      },
+      {
+        "case": "zero-alignments",
+        "exit_code": 0,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151543-minimap2-b7b33dfd"
+      },
+      {
+        "case": "bad-pair",
+        "exit_code": 3,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151559-minimap2-582675dd"
+      },
+      {
+        "case": "invalid-conversion",
+        "exit_code": 2,
+        "directory": "None"
+      },
+      {
+        "case": "SIGTERM",
+        "exit_code": 143,
+        "directory": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping acceptance 1794312677244726485/Mapping/20261110-151606-minimap2-7e9e9241"
+      }
+    ]
+  },
+  "interactive_menu": {
+    "passed": true,
+    "log": "/home/user/projects/ngsme-050-validation/menu-acceptance.log"
+  },
+  "sigint": {
+    "exit_code": 130,
+    "status": "cancelled",
+    "project": "/home/user/projects/ngsme-050-validation/frozen-final/NGSMe-0.5.0/projects/Mapping SIGINT 1794313105780795243"
+  },
+  "tested_packages": {
+    "graphmap": {
+      "name": "graphmap",
+      "version": "0.5.2",
+      "build": "0",
+      "channel": "https://conda.anaconda.org/bioconda/linux-64",
+      "sha256": "3f76a3e66c8d7245cca2e2396936e3f4013b065ea526a335ac60d5cabb961c1f"
+    },
+    "gem3-mapper": {
+      "name": "gem3-mapper",
+      "version": "3.6.1",
+      "build": "hb1d24b7_13",
+      "channel": "https://conda.anaconda.org/bioconda/linux-64",
+      "sha256": "4d78dd03a112557b78eff407712670e0d5a4a98b16415823e01595a6f9768f96"
+    },
+    "dragmap": {
+      "name": "dragmap",
+      "version": "1.3.0",
+      "build": "h5ca1c30_7",
+      "channel": "https://conda.anaconda.org/bioconda/linux-64",
+      "sha256": "0745e52f3c6b114a10a06d5845df16eb7a1dd764c3d1216706e7302a513e1fdc"
+    },
+    "hisat-3n": {
+      "name": "hisat-3n",
+      "version": "0.0.3",
+      "build": "h503566f_0",
+      "channel": "https://conda.anaconda.org/bioconda/linux-64",
+      "sha256": "f53722efdd0e87d6042aa8a0413324659f44cfafbc02ab861c102b9ebd6814e9"
+    },
+    "nextgenmap": {
+      "name": "nextgenmap",
+      "version": "0.5.5",
+      "build": "hc9558a2_4",
+      "channel": "https://conda.anaconda.org/bioconda/linux-64",
+      "sha256": "ba7cceeab35cc9da41d7637b8b608eca6b2faa5aa9c95fad5179a0ddc775faac"
+    },
+    "minimap2": {
+      "name": "minimap2",
+      "version": "2.31",
+      "build": "h118bc1c_0",
+      "channel": "https://conda.anaconda.org/bioconda/linux-64",
+      "sha256": "344fe7b5328ff635dc2b8914b05e003053e136446e456b81e1b4b5fca1a9cedd"
+    },
+    "seqmap": {
+      "name": "seqmap",
+      "version": "1.0.13",
+      "build": "h9948957_3",
+      "channel": "https://conda.anaconda.org/bioconda/linux-64",
+      "sha256": "007d8ad2b58fe68f4576dfae04eacec7d4d55fa4c5a8cfc609f66c9e9eb20b10"
+    },
+    "bwa": {
+      "name": "bwa",
+      "version": "0.7.19",
+      "build": "h577a1d6_1",
+      "channel": "https://conda.anaconda.org/bioconda/linux-64",
+      "sha256": "6914985666bd9527a86a103251cd0e29667f0857b7fe0a47c55b389e3a3b37be"
+    },
+    "hisat2": {
+      "name": "hisat2",
+      "version": "2.2.3",
+      "build": "h8471819_1",
+      "channel": "https://conda.anaconda.org/bioconda/linux-64",
+      "sha256": "2765328cd59f6bfe7fd265e24a6a4567f5ae3596787d29849336785361167df2"
+    },
+    "samtools": {
+      "name": "samtools",
+      "version": "1.25",
+      "build": "h9dcdb79_0",
+      "channel": "https://conda.anaconda.org/bioconda/linux-64",
+      "sha256": "92282894edc9e5c1ae4d0ea21a6e4e58257716ee0b4ad81d6fc8b0dc89d35692"
+    }
+  },
+  "human_control": {
+    "tool": "minimap2",
+    "preset": "sr",
+    "pairs": 10000,
+    "total_reads": 20000,
+    "reference": {
+      "path": "/home/user/projects/ngsme-050-validation/Homo_sapiens.GRCh38.dna.chromosome.22.fa.gz",
+      "sha256": "974f97ac8ef7ffae971b63b47608feda327403be40c27e391ee4a1a78b800df5",
+      "size_bytes": 11389810
+    },
+    "reference_source": "https://ftp.ensembl.org/pub/release-115/fasta/homo_sapiens/dna/Homo_sapiens.GRCh38.dna.chromosome.22.fa.gz",
+    "reference_total_bases": 50818468,
+    "primary": 20000,
+    "primary_mapped": 4868,
+    "report": "/home/user/projects/ngsme-050-validation/NGSMe-0.5.0/projects/Mapping tests/Mapping/20261110-145417-minimap2-87309993/mapping-report.json",
+    "scope": "FIRST 10000 PAIRS; CHROMOSOME 22 ONLY. Execution/integrity test, not biological accuracy validation."
+  },
+  "full_cycle_unchanged": true,
+  "limitations": [
+    "Full human genome not tested",
+    "GraphMap/SeqMap SE only",
+    "Controls use known synthetic sequences except explicit human control",
+    "GraphMap package 0.6.4 binary v0.6.5 failed exact-match controls; validated 0.5.2 selected"
+  ],
+  "graphmap_default_repair": {
+    "mapped_control_reads": 20,
+    "total_control_reads": 20,
+    "log": "/home/user/projects/ngsme-050-validation/repair-graphmap-default.log"
+  }
+}

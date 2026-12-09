@@ -1,0 +1,22 @@
+##FastQC	0.12.1
+# SYNTHETIC EXAMPLE ONLY; not an actual sequencing run
+>>Basic Statistics	pass
+#Measure	Value
+Filename	DEMO_R2.fastq.gz
+File type	Conventional base calls
+Encoding	Sanger / Illumina 1.9
+Total Sequences	10000
+Sequence length	150
+%GC	50
+>>END_MODULE
+>>Per base sequence quality	fail
+#Base	Mean	Median	Lower Quartile	Upper Quartile	10th Percentile	90th Percentile
+1-125	35	35	34	36	32	37
+126-135	30	30	28	32	26	34
+136-145	19	19	15	23	10	27
+146-150	18	18	14	22	9	26
+>>END_MODULE
+>>Sequence Length Distribution	pass
+#Length	Count
+150	10000
+>>END_MODULE

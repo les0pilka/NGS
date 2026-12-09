@@ -1,0 +1,14 @@
+{
+  "version": "SeqMap 1.0.13",
+  "archive_sha256": "440f5d57d696d2018e5dfc25484e6ec8c2c4c18fd5819dda1f38fd320fa35686",
+  "files": {
+    "seqmap-1.0.13-src/match.cpp": "9fb6a19a0ddcf0102f5a1a6f64f91fdd93251e66ed255ad6bb04c60a4ca2cbaf",
+    "seqmap-1.0.13-src/probe.h": "ad0a58c4ec18960f9688dfd5b7a28ceeefc8490ed594d300a00625b048aa899a",
+    "seqmap-1.0.13-src/probe_match.h": "c3377aae6e2393527375d426e10eba466d09c4097762a73c1071f0655d6de88b"
+  },
+  "behavior": {
+    "probe_match.h": "end=min(line.length(), current_pos-key_len+probe_seq.length()+num_insdel)",
+    "probe.h": "_mismatch2: prefix substitutions plus absolute length difference; called when num_insdel=0",
+    "match.cpp": "reverse-complement target_seq for reverse_strand before output"
+  }
+}

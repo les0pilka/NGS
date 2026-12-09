@@ -1,6 +1,6 @@
 # Результаты курсовой работы
 
-[Soft](Soft/) содержит установочный комплект NGSMe 0.6.5 с MapMe 0.2.9 для Linux и WSL, контрольную сумму и PDF-презентации NGSMe, FastQC Analyzer и адаптера SeqMap → BAM.
+В [Soft/NGSMe](Soft/NGSMe/) находится NGSMe **0.6.5-post1** с MapMe **0.2.10** для Linux и WSL. В [Soft](Soft/) также доступны ZIP-дистрибутив, его контрольная сумма и [PDF-презентации NGSMe, MapMe, FastQC Analyzer и адаптера SeqMap → BAM](Soft/Presentations/).
 
 [CourseWork](CourseWork/) содержит два анализа эталонного образца человека HG001. В каждом каталоге есть итоговый VCF с индексом, индекс BAM, курсовой отчёт в PDF и DOCX, интерактивный отчёт MultiQC и ссылки на тома архива BAM.
 

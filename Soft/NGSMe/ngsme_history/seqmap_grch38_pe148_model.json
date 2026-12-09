@@ -1,0 +1,100 @@
+{
+  "approved": true,
+  "fit": {
+    "counts": {
+      "clean_0": [
+        11730,
+        0
+      ],
+      "clean_1": [
+        2798,
+        2
+      ],
+      "clean_2": [
+        628,
+        2
+      ],
+      "competing": [
+        368,
+        0
+      ]
+    },
+    "fit_truth_sha256": "c10695cb09f5cecf25bd32c09425b35d09099fd2adc0fa4743dc43971cbca4bc",
+    "format": "ngsme.seqmap.mapq-fit/1",
+    "protocol_sha256": "8cbb65ecd488baef8d1c13b26028f53428b2199ba4b30a4e6c869d3abb970239",
+    "scores": {
+      "clean_0": 30,
+      "clean_1": 20,
+      "clean_2": 10,
+      "competing": 10
+    },
+    "source_bam_sha256": "7ab8068ef5731624df0e85ecf4d55e12d68783623c20935d3edb6c85d9e10a02",
+    "truth_manifest_sha256": "e00d4b08003497f0aae221d65e2f5724f15a1dfd081979f787ad3f03dcbb025b"
+  },
+  "fit_file_sha256": "128fab3a994382e365b54f43d09be118f73202cebbbf145980b9171eb8827c1e",
+  "fit_object_sha256": "1fde8b765526a1aa5abf4427a7445a877991ec3ebed03fe9c01816b410ce8523",
+  "format": "ngsme.seqmap.mapq-certificate/1",
+  "gates": {
+    "clean_0": {
+      "errors": 0,
+      "n": 12073,
+      "passed": true,
+      "score": 30,
+      "upper": 0.00036289501190848647
+    },
+    "clean_1": {
+      "errors": 0,
+      "n": 2841,
+      "passed": true,
+      "score": 20,
+      "upper": 0.0015412350932650699
+    },
+    "clean_2": {
+      "errors": 1,
+      "n": 538,
+      "passed": true,
+      "score": 10,
+      "upper": 0.011801317431015073
+    },
+    "competing": {
+      "errors": 0,
+      "n": 364,
+      "passed": true,
+      "score": 10,
+      "upper": 0.011966361462022424
+    },
+    "stress_q20": {
+      "errors": 0,
+      "n": 1341,
+      "passed": true,
+      "upper": 0.0022314605517419275
+    }
+  },
+  "holdout_bam_sha256": "0833aef981303433e6bd001131b47f23b7c78a62f453de71a102b2929dc234df",
+  "holdout_truth_sha256": {
+    "stress": "268677b60a15cf5166342f0548cbfe0a5868feba29f6e3840b37d6ed560436d0",
+    "test": "20f3742706d81deeef82833b730fc97613cfa0a5ae61f4a561ca1d9152bce422"
+  },
+  "stress_q20_counts": [
+    1341,
+    0
+  ],
+  "test_counts": {
+    "clean_0": [
+      12073,
+      0
+    ],
+    "clean_1": [
+      2841,
+      0
+    ],
+    "clean_2": [
+      538,
+      1
+    ],
+    "competing": [
+      364,
+      0
+    ]
+  }
+}
