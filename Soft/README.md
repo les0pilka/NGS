@@ -20,7 +20,7 @@ bash ngsme.sh
 | Тема | Материалы |
 | --- | --- |
 | NGSMe | [Обзор и настройки программ](Presentations/NGSMe-презентация.pdf) |
-| FastQC Analyzer | [Подробная версия](Presentations/FastQC-Analyzer-подробная.pdf) · [Краткая версия](Presentations/FastQC-Analyzer-краткая.pdf) |
-| Адаптер SeqMap → BAM | [Подробная версия](Presentations/SeqMap-BAM-подробная.pdf) · [Краткая версия](Presentations/SeqMap-BAM-краткая.pdf) |
+| FastQC Analyzer | [Подробная версия](Presentations/FastQC-Analyzer-подробная.pdf) |
+| Адаптер SeqMap → BAM | [Подробная версия](Presentations/SeqMap-BAM-подробная.pdf) |
 
 Презентация NGSMe описывает версию **0.6.4-post8**. Интеграция MapMe появилась в **0.6.5**.
