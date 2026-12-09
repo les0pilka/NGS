@@ -8,14 +8,3 @@
 | --- | --- | --- |
 | [SeqMap](CourseWork/SeqMap/) | SeqMap с адаптером ELAND2 → BAM | Strelka2 |
 | [Hisat2](CourseWork/Hisat2/) | HISAT2 | FreeBayes |
-
-## Скачать данные
-
-Чтобы получить BAM после клонирования репозитория, выполните из его корня одну из команд в Python 3.
-
-```sh
-python CourseWork/download.py SeqMap --only bam
-python CourseWork/download.py Hisat2 --only bam
-```
-
-Загрузчик записывает `HG001.bam` рядом с индексом соответствующего проекта, проверяет SHA-256 и поддерживает продолжение после обрыва. Без `--only bam` он также проверит или скачает VCF. Для ручного извлечения ссылки на тома ZIP64 есть в каталогах проектов. При клонировании с Git LFS оба файла VCF загружаются автоматически.
