@@ -22,7 +22,10 @@ class MonitoringTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             project=Path(tmp);rid='test-run';out=project/'runs'/rid/'monitoring';out.mkdir(parents=True)
             sampler=multiprocessing.get_context('fork').Process(target=collect,args=(out,project,rid,os.getpid(),30.))
-            sampler.start()
+            available=dict(mem_available_bytes=50, effective_available_bytes=30,
+                           swap_free_bytes=0, swap_total_bytes=12, oom_kill=7)
+            with patch('ngsme_history.monitor_sample.memory_sample', return_value=available):
+                sampler.start()
             try:
                 deadline=time.monotonic()+5
                 while not (out/'ready').exists() and time.monotonic()<deadline: time.sleep(.01)
@@ -49,6 +52,12 @@ class MonitoringTests(unittest.TestCase):
             self.assertGreater(expected,0)
             self.assertEqual(s['peak_rss_bytes'],expected)
             self.assertEqual(data['stages']['results.publish']['peak_rss_bytes'],expected)
+            for row in raw:
+                self.assertEqual({k:row[k] for k in available},available)
+            for measured in (s,data['memory'],data['stages']['results.publish']):
+                self.assertEqual(measured['min_effective_available_bytes'],30)
+                self.assertEqual(measured['min_swap_free_bytes'],0)
+            self.assertEqual(data['memory']['oom_kill_delta'],0)
 
     def test_parallel_intervals_have_three_distinct_times(self):
         ns=10**9

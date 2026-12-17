@@ -1,5 +1,4 @@
 """Preflight for a single biological sample, from raw files to a joint call."""
-import math
 import os
 import re
 import shutil
@@ -8,24 +7,36 @@ import tempfile
 from pathlib import Path
 
 from fastqc_analyzer.variants import TRIMMERS
-from . import calling, mapping, seqmap, mapme_adapter
+from . import calling, gem3_index, mapping, seqmap, mapme_adapter, mapme_groups
+from . import resource_manager as rm
 from .caller_profiles import FIELDS
-from .io import digest, read_json
+from .io import atomic, digest, encoded, read_json
 from .mapping_selection import stem
 from .quality_resources import candidates as known_sites_candidates
 from .reference import inspect_reference
-from .validation import require
+from .validation import HistoryError, require
 
 ROUTE = 'reads_to_variants.v2'
-MIB = 1024**2
-# Preferred mapper threads, approximate private MiB per MiB of FASTA, fixed working set.
-# These estimates include index access. The merge worker and sort memory are budgeted separately.
-PROFILES = {
-    'seqmap': (2, 0.05, 384), 'minimap2': (4, 2.5, 300), 'bwa': (4, 1.4, 256),
-    'hisat2': (4, 1.5, 300), 'hisat-3n': (4, 3.0, 400), 'gem3-mapper': (4, 2.0, 384),
-    'dragmap': (8, 8.0, 512), 'nextgenmap': (4, 3.0, 384), 'graphmap': (4, 5.0, 512),
-    'mapme': (64, 0, 0),  # Uses its own adaptive RAM budget below.
-}
+# Keep callers of the full-cycle planner and old plan readers compatible.
+MIB = rm.MIB
+PROFILES = rm.PROFILES
+cpu_limit = rm.cpu_limit
+schedule = rm.schedule
+
+
+def record_resource_failure(path, phase, error, proposal, *, status='blocked'):
+    """Keep the last measurement, including when a proposal failed before scheduling."""
+    evidence = getattr(error, 'evidence', {})
+    report = dict(proposal)
+    report.update({key: value for key, value in evidence.items() if value is not None})
+    if status == 'blocked':
+        # Disk space or a missing index can also block the run. Only the
+        # memory decision itself can establish a RAM shortfall.
+        report['memory_warning'] = None
+    if 'phase' in evidence:
+        report['resource_phase'] = evidence['phase']
+    report.update(status=status, phase=phase, reason=str(error))
+    atomic(path, encoded(report, True))
 
 
 def raw_jobs(project, mode='auto'):
@@ -67,77 +78,6 @@ def raw_jobs(project, mode='auto'):
     require(singles,'В FastQ не найдены исходные прочтения')
     return [dict(id=f'J{i:04d}',label=label,roles=roles,mode='se' if 'SE' in roles else 'pe')
             for i,(label,roles) in enumerate(sorted(singles,key=lambda x:(x[0],sorted(x[1].values()))),1)]
-
-
-def cpu_limit():
-    count=len(os.sched_getaffinity(0)) if hasattr(os,'sched_getaffinity') else os.cpu_count() or 1
-    root=Path('/sys/fs/cgroup')
-    if Path('/proc/self/cgroup').is_file():
-        for line in Path('/proc/self/cgroup').read_text().splitlines():
-            if not line.startswith('0::'): continue
-            rel=Path(line[3:].lstrip('/'))
-            parents=[root]
-            if '..' not in rel.parts:
-                node=root/rel
-                parents=[node,*[p for p in node.parents if p==root or root in p.parents]]
-            for parent in parents:
-                path=parent/'cpu.max'
-                if path.is_file():
-                    quota,period=path.read_text().split()
-                    if quota!='max': count=min(count,max(1,int(quota)//int(period)))
-    return count
-
-
-def schedule(tool, count, ref_bytes, limits, cpu, ram):
-    preferred,factor,fixed=PROFILES[tool]
-    require(limits.keys() <= {'cpu','memory_mb','max_jobs','max_threads','sort_memory_mb','minimum_free_mb','seqmap_memory_mb'},
-            'Неизвестная настройка ресурсов')
-    for k,v in limits.items(): mapping.integer(v,1,2**30,k)
-    cpu=min(cpu,limits.get('cpu',cpu))
-    ram=min(ram,limits.get('memory_mb',ram))
-    reserve=max(256,ram//5)
-    merge_ram=128
-    usable=ram-reserve-merge_ram
-    # Single-vCPU hosts run merge and mapper by OS time sharing.
-    map_cpu=max(1,cpu-1)
-    tuning=limits.get('seqmap_memory_mb',512)
-    sort_mb=mapping.integer(limits.get('sort_memory_mb',128),64,65536,'sort_memory_mb')
-    threads=min(preferred, map_cpu, limits.get('max_threads',preferred))
-    if tool == 'mapme':
-        # One adaptive CPU process owns the index access and worker pool.
-        # Finish each lane before the next to bound unsorted BAMs on disk; the
-        # independent SAMtools merger can run throughout the following lane.
-        # Native mapping and the subsequent SAMtools sort execute sequentially.
-        # Native index builder reserves at least 256 MiB plus 16 MiB runtime.
-        # Let it choose resident/external access using the actual dictionary.
-        require(usable > 272 and usable >= sort_mb + 128,
-                'Недостаточно RAM для MapMe и SAMtools после резерва системы и слияния BAM')
-        return dict(cpu=cpu, memory_mb=ram, parallel_jobs=1, mapper_threads=threads,
-                    mapme_memory_mb=usable, merge_threads=1, sort_memory_mb=sort_mb,
-                    estimated_job_mb=usable, system_reserve_mb=reserve, merge_reserve_mb=merge_ram,
-                    minimum_free_mb=limits.get('minimum_free_mb',256))
-    base=fixed+math.ceil(ref_bytes/MIB*factor)
-    if tool=='seqmap':
-        # seqmap_bam also checks for a free GiB beyond the native cap and sort.
-        base=max(base,1025-128)
-    while True:
-        # Native mapping, RG annotation and coordinate sort share a pipe on the common short-read mappers.
-        helpers=2 if tool not in ('seqmap','graphmap','nextgenmap','gem3-mapper') else 0
-        per_job=base+sort_mb+128+(threads*tuning if tool=='seqmap' else threads*32)
-        if usable>=per_job and (threads+helpers<=map_cpu or threads==1): break
-        require(threads>1,'Недостаточно доступной RAM для '+tool+f': нужно около {per_job+reserve+merge_ram} МиБ')
-        threads-=1
-    slots=min(count,limits.get('max_jobs',count),max(1,map_cpu//(threads+helpers)),usable//per_job)
-    # With several input lanes distribute otherwise idle cores across more mapping jobs.
-    if count>slots and limits.get('max_jobs',count)>slots and threads>1:
-        candidate=max(1,threads//2)
-        mem=base+sort_mb+128+(candidate*tuning if tool=='seqmap' else candidate*32)
-        extra=min(count,limits.get('max_jobs',count),max(1,map_cpu//(candidate+helpers)),usable//mem)
-        if extra>slots and extra*candidate>=slots*threads:
-            threads,slots,per_job=candidate,extra,mem
-    return dict(cpu=cpu,memory_mb=ram,parallel_jobs=slots,mapper_threads=threads,merge_threads=1,
-                sort_memory_mb=sort_mb,estimated_job_mb=per_job,system_reserve_mb=reserve,merge_reserve_mb=merge_ram,
-                seqmap_memory_mb=tuning,minimum_free_mb=limits.get('minimum_free_mb',256))
 
 
 def caller_settings(tool, values):
@@ -182,10 +122,11 @@ def hisat_conversion(options):
 def validate_mapper_version(plan):
     """The mapper profile and caller policy in a frozen plan must agree with this build."""
     if plan.get('mapper') == 'mapme':
-        version = plan.get('tools', {}).get('mapme', {}).get('version')
-        require(version == 'mapme ' + mapme_adapter.VERSION,
-                f'Для MapMe {mapme_adapter.VERSION} нужен новый план полного цикла. '
-                f'Версия в сохранённом плане: {version or "не указана"}.')
+        mapme_adapter.check_plan_version(plan.get('tools'))
+    if 'mapme_group_size' in plan or 'mapme_resume_from' in plan:
+        options = mapme_groups.options(plan, plan['mapper'], Path(plan['project']))
+        require(all(plan[key] == value for key, value in options.items()),
+                'Изменился путь к контрольным точкам MapMe. Создайте новый план.')
 
 
 def bqsr_mode(cfg, project):
@@ -199,11 +140,12 @@ def bqsr_mode(cfg, project):
     return 'required'
 
 
-def prepare(config, project, tools, conda):
+def prepare(config, project, tools, conda, *, resource_log=None):
     cfg=read_json(config)
     allowed={'schema_version','sample_id','mode','trimmer','mapper','caller','reference','metadata','config',
              'minimum_length','manual_trimming','mapping_options','calling_options','targets','normal_bam','resources','save_space',
-             'library','platform','organism','assembly','mapq_model','known_sites','bqsr','read_libraries'}
+             'library','platform','organism','assembly','mapq_model','mapme_index','known_sites','bqsr','read_libraries',
+             'mapme_group_size','mapme_resume_from','gem3_index'}
     require(isinstance(cfg,dict) and cfg.get('schema_version')=='2.0.0' and cfg.keys()<=allowed,'Неверные поля/версия полного цикла 2.0.0')
     base=Path(config).resolve().parent
     project=Path(project).resolve()
@@ -211,7 +153,7 @@ def prepare(config, project, tools, conda):
     require(tool in TRIMMERS and mapper in PROFILES and caller in FIELDS,'Неизвестная программа')
     options = cfg.get('mapping_options', {})
     require(isinstance(options, dict), 'mapping_options должен быть объектом')
-    mapper_choice = {}
+    mapper_choice = mapme_groups.options(cfg, mapper, base)
     if 'bqsr' not in cfg:
         cfg['bqsr'] = bqsr_mode(cfg, project)
         if cfg['bqsr'] == 'skip':
@@ -234,16 +176,56 @@ def prepare(config, project, tools, conda):
         job['library_id']=lib
     ref=file_at(base,cfg['reference'])
     require(Path(ref).suffix.lower() in ('.fa','.fasta','.fna','.fsa'),'Нужен несжатый FASTA')
-    ref_info=inspect_reference(ref)['fields']
-    organism=cfg.get('organism') or ref_info['organism']['value'] or 'unknown'
-    assembly=cfg.get('assembly') or ref_info['assembly']['value'] or 'unknown'
+    if mapper=='mapme':
+        require('mapq_model' not in cfg, 'Полный цикл MapMe использует встроенную модель MAPQ; уберите mapq_model.')
+        # Check the bytes once for the whole sample, before QC or indexing.
+        reference_sha = digest(ref)
+        mapme_adapter.check_reference_sha256(reference_sha)
+        mapper_choice['mapme_reference_sha256'] = reference_sha
+    if 'mapme_index' in cfg:
+        require(mapper=='mapme' and isinstance(cfg['mapme_index'], str) and cfg['mapme_index'].strip(),
+                'mapme_index должен указывать на каталог готового индекса MapMe')
+        index = (base / cfg['mapme_index']).resolve()
+        require(index.is_dir() and (index/'COMPLETE').is_file() and (index/'metadata.json').is_file(),
+                f'Нет завершённого индекса MapMe в {index}')
+        metadata = read_json(index/'metadata.json')
+        require(isinstance(metadata, dict) and metadata.get('reference_sha256') == reference_sha,
+                'Готовый индекс MapMe относится к другому референсу')
+        mapper_choice['mapme_index'] = str(index)
+    if 'gem3_index' in cfg:
+        mapper_choice.update(gem3_index.prepare(cfg, base, ref, tools))
     resources=cfg.get('resources',{})
     require(isinstance(resources,dict),'resources должен быть объектом')
     resources=dict(resources)
     if mapper=='seqmap' and 'seqmap_memory_mb' in resources:
         mapping.integer(resources['seqmap_memory_mb'],64,1048576,'seqmap_memory_mb')
-    schedule_info=schedule(mapper,len(jobs),os.stat(ref).st_size,resources,cpu_limit(),seqmap.memory_available_bytes()[0]//MIB)
-    require(shutil.disk_usage(project).free>=schedule_info['minimum_free_mb']*MIB,'Недостаточно свободного места в проекте')
+    ref_bytes = Path(ref).stat().st_size
+    proposal = dict(mapper=mapper, ref_bytes=ref_bytes, limits=resources)
+    try:
+        observed = None
+        if mapper == 'gem3-mapper':
+            identity = dict(reference=calling.signature(ref), **gem3_index.executables(tools))
+            observed = rm.history_floor(project, identity)
+        proposal['cpu'] = cpu_limit()
+        available, source = seqmap.memory_available_bytes()
+        proposal.update(source=source, memory_mb=available // MIB)
+        schedule_info = schedule(mapper, len(jobs), ref_bytes, resources, proposal['cpu'], proposal['memory_mb'],
+                                 index_bytes=mapper_choice.get('gem3_index_bytes'), observed=observed)
+        schedule_info['source'] = source
+        # Picard is mandatory even if BQSR is skipped. The approved cap cannot
+        # increase on resume, so reject an impossible JVM before processing reads.
+        rm.java_memory('picard', schedule_info['memory_mb'])
+        require(shutil.disk_usage(project).free >= schedule_info['minimum_free_mb'] * MIB,
+                'Недостаточно свободного места в проекте')
+    except (HistoryError, OSError) as error:
+        if resource_log is not None:
+            record_resource_failure(resource_log, 'preflight', error, proposal)
+        raise
+    if resource_log is not None:
+        atomic(resource_log, encoded(dict(schedule_info, phase='preflight'), True))
+    ref_info=inspect_reference(ref)['fields']
+    organism=cfg.get('organism') or ref_info['organism']['value'] or 'unknown'
+    assembly=cfg.get('assembly') or ref_info['assembly']['value'] or 'unknown'
     profile=dict(tool=mapper,reference=ref,sample_id=sample,library=cfg.get('library','dna'),
                  platform=cfg.get('platform','illumina'),organism=organism,assembly=assembly,
                  sort_memory_mb=schedule_info['sort_memory_mb'],threads=schedule_info['mapper_threads'],options=options)

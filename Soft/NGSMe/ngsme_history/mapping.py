@@ -14,7 +14,8 @@ from pathlib import Path
 
 from fastqc_analyzer.errors import AnalyzerError
 from fastqc_analyzer.statistics import count_dataset
-from . import mapme_adapter
+from . import NGSME_VERSION, mapme_adapter
+from . import resource_manager as rm
 from .bridge import context, emit, register, save
 from .io import atomic, digest, encoded, read_json
 from .validation import HistoryError, require
@@ -117,7 +118,7 @@ def config(path, value=None):
     return c
 
 
-def canonical_reference(source, destination, *, mapme=False):
+def canonical_reference(source, destination):
     """Stream FASTA, preserving sequence and unique SAM-compatible sequence IDs."""
     opener = gzip.open if str(source).lower().endswith('.gz') else open
     sizes, current, total = {}, None, 0
@@ -134,8 +135,6 @@ def canonical_reference(source, destination, *, mapme=False):
             else:
                 bases = set(line.upper())
                 require(current is not None and not bases - set('ACGTNRYKMSWBDHV'), 'Некорректная последовательность FASTA')
-                if mapme:
-                    require(not bases - set('ACGTN'), f'MapMe поддерживает в референсе только A/C/G/T/N. Проверьте контиг {current}.')
                 sizes[current] += len(line); total += len(line)
                 require(sizes[current] < 2147483647, 'Континг слишком длинный для BAM')
                 out.write(line + '\n')
@@ -143,7 +142,7 @@ def canonical_reference(source, destination, *, mapme=False):
     return {'sequences': sizes, 'total_bases': total}
 
 
-def canonical_reads(source, target, paired=False, fasta=None, names=None, preserve=False, provenance=None):
+def canonical_reads(source, target, paired=False, fasta=None, names=None, preserve=False, provenance=None, *, check=None):
     opener = gzip.open if str(source).lower().endswith('.gz') else open
     fasta_out = Path(fasta).open('w', encoding='ascii') if fasta else None
     names_out = Path(names).open('wb') if names else None
@@ -152,6 +151,9 @@ def canonical_reads(source, target, paired=False, fasta=None, names=None, preser
         with opener(source, 'rb') as inp, Path(target).open('wb') as out:
             i = 0
             while header := inp.readline():
+                if check is not None and i % 4096 == 0:
+                    check()
+                i += 1
                 seq, plus, qual = inp.readline(), inp.readline(), inp.readline()
                 require(header.startswith(b'@') and plus.startswith(b'+') and all(x.endswith(b'\n') for x in (header,seq,plus,qual)), 'Повреждённый FASTQ')
                 name = header.split()[0][1:]
@@ -167,7 +169,7 @@ def canonical_reads(source, target, paired=False, fasta=None, names=None, preser
                     require(0 < len(name) <= 254 and all(33 <= x <= 126 and x != 64 for x in name), 'ID прочтения несовместим с SAM')
                     out.write(b'@' + name + b'\n' + seq.rstrip(b'\r\n') + b'\n+\n' + qual.rstrip(b'\r\n') + b'\n')
                 if fasta_out:
-                    i += 1; probe = f'probe{i}'
+                    probe = f'probe{i}'
                     fasta_out.write('>' + probe + '\n' + seq.decode('ascii').strip() + '\n')
                     names_out.write(probe.encode() + b'\t' + name + b'\n')
     finally:
@@ -267,12 +269,16 @@ def prepare(context_path, config_path, tools_path):
     c['mapping_directory'] = str(d); c['mapping_started_at'] = now(); save(context_path, c)
     sources = {}
     for field in ('reference','r1') + (('r2',) if cfg['mode']=='pe' else ()):
-        p = Path(cfg[field]); stamp = p.stat(); sha = digest(p)
+        p = Path(cfg[field])
+        if field == 'reference' and cfg['tool'] == 'mapme':
+            reference, sources[field] = mapme_adapter.snapshot_reference(p, d/'inputs/reference.fa')
+            continue
+        stamp = p.stat(); sha = digest(p)
         if field == 'reference':
             if cfg['tool'] == 'seqmap':
                 from .seqmap import snapshot_reference
                 reference = snapshot_reference(p, d/'inputs/reference.fa')
-            else: reference = canonical_reference(p, d/'inputs/reference.fa', mapme=cfg['tool']=='mapme')
+            else: reference = canonical_reference(p, d/'inputs/reference.fa')
         else:
             role = field.upper()
             canonical_reads(p, d/f'inputs/{role}.fastq', cfg['mode']=='pe', preserve=cfg['tool']=='seqmap')
@@ -283,7 +289,8 @@ def prepare(context_path, config_path, tools_path):
     save(d/'dataset.json', manifest); stats = count_dataset(d/'dataset.json')
     require(stats['total_reads'] > 0, 'Нет прочтений для картирования')
     save(d/'counts.json', stats)
-    reference['normalized_sha256'] = digest(d/'inputs/reference.fa')
+    if cfg['tool'] != 'mapme':
+        reference['normalized_sha256'] = digest(d/'inputs/reference.fa')
     split = None
     if cfg['tool'] == 'mapme':
         mapme_adapter.write_manifest(d, 'inputs/R1.fastq', 'inputs/R2.fastq', cfg['sample_id'], 'unknown', 'RG1')
@@ -291,7 +298,7 @@ def prepare(context_path, config_path, tools_path):
         from .seqmap import prepare_reads
         split = prepare_reads(d, cfg, stats, reference, tools['seqmap'])
         save(d/'requested-config.json', read_json(config_path))
-    plan = {'schema_version':'1.0.0','ngsme_version':'0.6.5-post1','settings':cfg,'sources':sources,'reference':reference,
+    plan = {'schema_version':'1.0.0','ngsme_version':NGSME_VERSION,'settings':cfg,'sources':sources,'reference':reference,
             'tools':tools,'counts':stats,'directory':str(d),'commands':commands(cfg,d,tools)}
     if split:
         plan['seqmap_input'] = {'manifest':'seqmap-input.json','manifest_sha256':digest(d/'seqmap-input.json')}
@@ -310,24 +317,145 @@ def prepare(context_path, config_path, tools_path):
     return d
 
 
+ALREADY_RUN = 'Этот план уже запускался. Создайте новый план картирования.'
+
+
+def ensure_unpublished(directory):
+    require(not any((directory/name).exists() for name in ('mapping-report.json', 'mapping-report.txt')),
+            ALREADY_RUN)
+
+
+def claim(path):
+    try:
+        path.touch(exist_ok=False)
+    except FileExistsError as exc:
+        raise HistoryError(ALREADY_RUN) from exc
+
+
 def load_plan(context_path):
     c,h=context(context_path); d=Path(c['mapping_directory']); path=d/'mapping-plan.json'
+    require(c.get('mapping'), ALREADY_RUN)
     require(digest(path)==c['mapping']['plan_sha256'], 'План картирования изменён после подтверждения')
     plan = read_json(path)
+    if plan['settings']['tool'] == 'mapme':
+        mapme_adapter.check_plan_version(plan.get('tools'))
     if plan.get('seqmap_input'):
         require(digest(d/'seqmap-input.json')==plan['seqmap_input']['manifest_sha256'],'План входов SeqMap изменён')
     return c,h,d,plan
 
 
+def resource_budget(directory, plan, *, use_gem_index=False, previous=None):
+    """Budget the frozen inputs at execution time, including single-command plans."""
+    settings = plan['settings']
+    tool = settings['tool']
+    count = len(plan['jobs']) if 'jobs' in plan else 1
+    requested = settings.get('parallel_jobs') if 'jobs' in plan else 1
+    stage = 'post_index' if use_gem_index or previous is not None else 'preflight'
+    report = dict(stage=stage, mapper=tool, requested_parallel_jobs=requested)
+    if previous is not None:
+        report['pre_index'] = previous
+    try:
+        workers = min(count, integer(requested, 1, 64, 'parallel_jobs'))
+        if tool == 'seqmap':
+            from .seqmap import memory_budget
+            budget = memory_budget(workers, settings['options'].get('available_memory_mb'))
+        elif tool == 'mapme':
+            from .seqmap import memory_available_bytes
+            workers = 1 if 'mapme_group_size' in settings else workers
+            available, evidence = memory_available_bytes()
+            if previous is not None:
+                available = min(available, previous['memory_mb'] * rm.MIB)
+                workers = min(workers, previous['parallel_jobs'])
+            budget = rm.mapme_batch_budget(workers, available, evidence)
+            if previous is not None:
+                # Fewer CPU slots must not increase a frozen per-process cap.
+                budget['per_process_mib'] = min(budget['per_process_mib'], previous['per_process_mib'])
+        else:
+            ref = directory/'inputs/reference.fa'
+            require(ref.is_file() and ref.stat().st_size and {'threads', 'sort_memory_mb'} <= settings.keys(),
+                    'В плане нет данных для расчёта ресурсов. Создайте новый план картирования.')
+            index_bytes = None
+            if use_gem_index:
+                index = directory/'index/reference.gem'
+                require(index.is_file() and not index.is_symlink() and index.stat().st_size > 0,
+                        'Нет готового индекса GEM3 для расчёта памяти. Создайте новый план картирования.')
+                index_bytes = index.stat().st_size
+                report['index_bytes'] = index_bytes
+            if previous is None:
+                budget = rm.batch_policy(tool, count, ref.stat().st_size, settings['threads'],
+                                         settings['sort_memory_mb'], requested, index_bytes=index_bytes)
+            else:
+                budget = rm.refresh(previous, index_bytes=index_bytes)
+        if tool in ('mapme', 'seqmap'):
+            budget = rm.native_policy(tool, budget, settings.get('threads', 1), settings.get('sort_memory_mb', 256),
+                                      grouped='mapme_group_size' in settings)
+    except (HistoryError, OSError) as exc:
+        save(directory/'resource-budget.json', dict(report, error=str(exc), evidence=getattr(exc, 'evidence', {})))
+        raise
+    report.update(budget, workers=budget['parallel_jobs'])
+    save(directory/'resource-budget.json', report)
+    return budget
+
+
+def native_argv(cmd, tool, budget):
+    """Only SeqMap and MapMe accept the native memory arguments used here."""
+    argv = list(cmd['argv'])
+    if tool == 'seqmap' and cmd['label'] == 'map':
+        argv.append('/available_memory:' + str(budget['per_process_mib']))
+    elif tool == 'mapme' and cmd['label'] in ('index', 'inspect', 'map'):
+        key = 'per_process_mib' if cmd['label'] == 'map' else 'index_mib'
+        argv.extend(['--memory-limit', str(budget[key]) + 'MiB'])
+    return argv
+
+
+def report_budget(directory, report):
+    path = directory/'resource-budget.json'
+    if not path.is_file():
+        return ''
+    report['resource_budget_file'] = path.name
+    budget = read_json(path)
+    decision = budget.get('last_admission', budget)
+    if budget.get('error'):
+        report['reason'] = budget['error']
+        decision = budget.get('evidence', {})
+    level = decision.get('memory_level')
+    if level:
+        report['memory_level'] = level
+    if budget.get('error') or level == 'blocked':
+        return ''
+    warning = decision.get('memory_warning') if level == 'yellow' else None
+    if warning:
+        report['memory_warning'] = warning
+    if 'estimated_job_mb' not in budget:
+        return warning or ''
+    return ((warning + '\n' if warning else '') +
+            f"Заданий одновременно — до {budget['workers']} из {budget['requested_parallel_jobs']}. "
+            f"Потоков на задание — {budget['mapper_threads']}. "
+            f"Оценка памяти на задание — {budget['estimated_job_mb']} МиБ.")
+
+
 def command(context_path, index):
     c,h,d,plan=load_plan(context_path)
     integer(index,0,len(plan['commands'])-1,'command index')
-    if plan['settings']['tool'] == 'mapme':
-        mapme_adapter.check_plan_version(plan['tools'])
-        require(not (d/'mapping-report.json').exists() and index >= len(c.get('mapping_commands', [])),
-                'Этап MapMe уже выполнялся. Создайте новый план картирования.')
     cmd=plan['commands'][index]
-    for value in [str(d),cmd['prefix'],cmd['stdout'],cmd['stderr'],cmd['label']] + cmd['argv']:
+    ensure_unpublished(d)
+    if cmd['label'] == 'batch':
+        from .mapping_batch import check_start
+        check_start(d, plan)
+    # Bash opens stdout/stderr before starting the worker. Refuse replays here
+    # as well as in the worker, including simultaneous requests for the argv.
+    require(index >= len(c.get('mapping_commands', [])) and
+            not any(os.path.lexists(cmd[key]) for key in ('stdout', 'stderr')), ALREADY_RUN)
+    claim(d/f'.mapping-command-{index}')
+    argv = cmd['argv']
+    # The CLI always emits a batch, even for one input. Older single plans hand
+    # out one command at a time and must recheck RAM before a new mapper starts.
+    if cmd['label'] in ('index', 'map', 'aln-R1', 'aln-R2'):
+        tool = plan['settings']['tool']
+        budget = resource_budget(d, plan, use_gem_index=tool == 'gem3-mapper' and cmd['label'] == 'map')
+        if tool in ('mapme', 'seqmap'):
+            argv = native_argv(cmd, tool, budget)
+    for value in [str(d),cmd['prefix'],cmd['stdout'],cmd['stderr'],cmd['label']] + argv:
         sys.stdout.buffer.write(value.encode('utf-8')+b'\0')
 
 
@@ -375,8 +503,10 @@ def finish(context_path, rc, reason=''):
     if c.get('mapping_batch'):
         from .mapping_batch import finish as finish_batch
         return finish_batch(context_path,rc,reason)
+    if d:
+        ensure_unpublished(d)
     status='cancelled' if rc in (130,143) else 'failed' if rc else 'succeeded'
-    report={'schema_version':'1.0.0','ngsme_version':'0.6.5-post1','status':status,'exit_code':rc,
+    report={'schema_version':'1.0.0','ngsme_version':NGSME_VERSION,'status':status,'exit_code':rc,
             'reason':reason,'commands':c.get('mapping_commands',[]),'metrics':{},
             'limitations':['Процент картирования не доказывает правильность референса или выравнивания.',
                            'MAPQ, дубликаты и вторичные выравнивания автоматически не фильтруются.']}
@@ -417,8 +547,11 @@ def finish(context_path, rc, reason=''):
             report['seqmap_execution'] = read_json(d/'seqmap-execution.json')
             if rc and report['seqmap_execution'].get('error'):
                 report['reason'] = report['seqmap_execution']['error']
+        budget_summary = report_budget(d, report)
         save(d/'mapping-report.json',report)
         message=f"Картирование: {status}\n"+f"Причина: {report['reason'] or 'Все запланированные команды завершены, результаты проверены.'}\n"
+        if budget_summary:
+            message += budget_summary + '\n'
         if report.get('settings'):
             s=report['settings']; message+=f"Программа: {s['tool']}; режим: {s['mode']}; образец: {s['sample_id']}\nОрганизм: {s['organism']}; сборка: {s['assembly']}\n"
         if 'samtools_flagstat' in report['metrics']:
@@ -434,7 +567,8 @@ def finish(context_path, rc, reason=''):
         ex.update(finished_at=now(),exit_code=rc)
         # Indexes remain reproducible from the frozen reference/commands. Avoid
         # hashing gigabytes of temporary index files in every history append.
-        files=[p for p in d.iterdir() if p.is_file() and p.name not in ('mapping-plan.json','counts.json','dataset.json')]
+        files=[p for p in d.iterdir() if p.is_file() and not p.name.startswith('.mapping-command-')
+               and p.name not in ('mapping-plan.json','counts.json','dataset.json')]
         files+=sorted((d/'logs').glob('*'))
         files+=sorted((d/'chunks').glob('*/*'))
         arts=[artifact(h.root,p,producer=step,kind='execution.log' if p.parent.name=='logs' or p.suffix=='.log' else 'mapping.output') for p in files if p.is_file()]

@@ -8,14 +8,13 @@ from pathlib import Path
 import subprocess
 import sys
 
-from . import bridge, calling, cycle, genome_plan, mapme_adapter
+from . import NGSME_VERSION, bridge, calling, checkpoints, cycle, gem3_index, genome_plan, mapme_adapter
+from . import genome_post, genome_resume, resume
 from .caller_profiles import FIELDS
-from .genome_mapping import MappingRun
+from .genome_mapping import MappingRun, memory_warning
 from .mapping import HISAT_BASE_CHANGES
 from .mapping_selection import read_names
-from .quality_run import QualityRun,multiqc_table
-from .cycle_results import fastqc_groups, mapme_reports, multiqc_input_groups, native_report_groups, publish
-from .io import atomic, digest, encoded, read_json
+from .io import atomic, encoded, read_json
 from .validation import HistoryError, require
 from .writer import artifact, uid
 from .wizard_window import WizardWindow
@@ -122,9 +121,10 @@ def wizard(project, base, dest, window=None):
 
 
 def freeze(args):
-    plan=genome_plan.prepare(args.config,args.project,read_json(args.tools),args.conda)
+    plan=genome_plan.prepare(args.config,args.project,read_json(args.tools),args.conda,
+                             resource_log=args.output.parent/'resource-plan.preflight.json')
     genome_plan.validate_mapper_version(plan)
-    plan.update(plan_id=uid(),ngsme_version='0.6.5-post1',templates={})
+    plan.update(plan_id=uid(),ngsme_version=NGSME_VERSION,templates={})
     for job in plan['jobs']:
         mode=job['mode']
         if mode in plan['templates']: continue
@@ -137,12 +137,22 @@ def freeze(args):
         cycle.write(config_path,config)
         template=cycle.prepare(config_path,args.project,args.project.parent.parent,work/'qc-tools.json',work/f'qc-{mode}-plan.json')
         plan['templates'][mode]=template
+    print('Сохранение контрольных сумм входных файлов…', file=sys.stderr, flush=True)
+    resume.enable(plan)
     cycle.write(args.output,plan)
 
 
 def preview(plan):
     genome_plan.validate_mapper_version(plan)
     print('ПОЛНЫЙ ЦИКЛ •',plan['sample_id'])
+    if plan.get('resume_from'):
+        resume.preview(plan)
+        return
+    warning = memory_warning(plan['resources'])
+    if warning:
+        print(warning)
+    if plan.get('gem3_index'):
+        print('Готовый индекс GEM3 ·', plan['gem3_index'])
     if plan['mapper'] == 'mapme':
         print(f'MapMe {mapme_adapter.VERSION} · короткие пары Illumina DNA. Один общий индекс для всех дорожек. '
               'Алгоритм fm-seed-extend-anchored, восстановление второго конца orphan-only, '
@@ -150,6 +160,15 @@ def preview(plan):
         print('Модель библиотеки MapMe по умолчанию: ориентация FR, внешний размер фрагмента 0–1000 п. н. '
               'Для встроенной модели MAPQ выбран профиль CPU с затравкой 21 п. н., шагом 10 п. н., '
               'флангами 32 п. н. и пределом 16 вхождений затравки.')
+        if plan.get('mapme_index'):
+            print('Готовый индекс для проверки MapMe:', plan['mapme_index'])
+        if 'mapme_group_size' in plan:
+            size = plan['mapme_group_size']
+            limit = 'автоматически' if size == 'auto' else ('1' if size == 1 else f'до {size}')
+            print(f'Экспериментальный режим MapMe · дорожек на процесс — {limit}. '
+                  'После каждой дорожки сохраняется контрольная точка.')
+            if plan.get('mapme_resume_from'):
+                print('Проверка контрольных точек предыдущего запуска в', plan['mapme_resume_from'])
         print(plan['mapq_warning'])
     if plan.get('requested_mapper', plan['mapper']) == 'hisat-3n':
         status = plan.get('conversion_status', 'specified')
@@ -173,10 +192,28 @@ def preview(plan):
           'Qualimap →',plan['caller'],'→ MultiQC → Analyzer → Results')
     for key in ('inputs','profile','known_sites','calling_options','resources','save_space'):
         value=plan[key]
+        if key=='resources' and 'resource_model' in value:
+            print(f"Предварительный план · CPU {value['cpu']}, RAM {value['memory_mb']} МиБ, "
+                  f"резерв системы {value['system_reserve_mb']} МиБ, слияния {value['merge_reserve_mb']} МиБ.")
+            if value.get('observed', {}).get('runs'):
+                print(f"Для оценки GEM3 учтены измерения из запусков этого проекта · {value['observed']['runs']}.")
+            if value.get('estimated_index_mb') and not plan.get('mapme_index'):
+                print(f"Для построения индекса потребуется около {value['estimated_index_mb']} МиБ RAM.")
+            if plan['mapper']=='seqmap':
+                cap = plan.get('limits', {}).get('seqmap_memory_mb')
+                if cap is not None:
+                    print(f"Заданный предел SeqMap · {cap} МиБ на процесс.")
+            else:
+                print(f"Картирование · заданий одновременно {value['parallel_jobs']}, "
+                      f"потоков на задание {value['mapper_threads']}, около {value['estimated_job_mb']} МиБ RAM на задание.")
+            print('Перед подготовкой индекса и после неё NGSMe повторно проверит ресурсы.')
+            continue
+        if key=='resources' and 'memory_warning' in value:
+            value={k:v for k,v in value.items() if k!='memory_warning'}
         if key=='resources' and plan['mapper']=='seqmap':
             value={k:v for k,v in value.items() if k not in ('estimated_job_mb','seqmap_memory_mb',
                                                               'parallel_jobs','mapper_threads')}
-            if 'seqmap_memory_mb' in plan['limits']:
+            if 'seqmap_memory_mb' in plan.get('limits', {}):
                 value['seqmap_memory_mb']=plan['limits']['seqmap_memory_mb']
         print(key, json.dumps(value,ensure_ascii=False))
     if plan['mapper']=='seqmap':
@@ -190,7 +227,11 @@ def initialize(c,h,plan):
     root.mkdir(parents=True,exist_ok=False)
     target=root/'genome-plan.json'
     cycle.write(target,plan)
+    if checkpoints.enabled(plan):
+        checkpoints.sync_run(root)
     bridge.register(h,c,artifact(h.root,target,kind='run.plan'))
+    if plan.get('resume_from'):
+        c.update(resume_from=plan['resume_from'], cycle_id=plan['cycle_id'])
     c.update(genome=True,cycle=True,genome_root=str(root),genome_plan=str(target),run_directory=str(root),
              run_status='failed',cycle_dependencies=[],selected_artifact_ids=[],final_dataset_id=None)
 
@@ -199,10 +240,13 @@ def lane(path,index):
     c,h=bridge.context(path)
     plan=read_json(c['genome_plan']); j=plan['jobs'][index]
     files = read_names(j['roles'], h.root/'FastQ')
-    print('FastQC · '+files, file=sys.stderr, flush=True)
     for filename in j['roles'].values():
         require(calling.signature(filename)==plan['signatures'][filename],
                 'Состав или содержимое FASTQ изменилось после подтверждения: '+Path(filename).name)
+    if genome_resume.restore_lane(path,c,h,plan,j):
+        print('RESUMED')
+        return
+    print('FastQC · '+files, file=sys.stderr, flush=True)
     template=copy.deepcopy(plan['templates'][j['mode']])
     template.update(plan_id=uid(),ngsme_version=plan['ngsme_version'])
     template['input'].update(dataset_id=uid(),roles=j['roles'])
@@ -229,36 +273,48 @@ def select(path):
     require(reads>0,'После подготовки не осталось прочтений для картирования')
     cycle.write(folder/'selected.json',dict(dataset_id=manifest['dataset_id'],roles=roles,read_count=reads,
                 dependencies=c['cycle_dependencies'],trimmed=sub=='main',signatures={p:calling.signature(p) for p in roles.values()}))
+    if checkpoints.enabled(read_json(c['genome_plan'])):
+        genome_resume.save_lane(Path(c['genome_root']),c['genome_job'])
 
 
-def mapping_resources(plan, root, selected, cpu, ram):
-    """Refresh this run's resource limits immediately before starting its mappers."""
-    limits=dict(plan['limits'],max_jobs=plan['resources']['parallel_jobs'],max_threads=plan['resources']['mapper_threads'])
-    evidence={}
-    if plan['mapper']=='seqmap':
-        from .seqmap_memory import selected_estimate
-        estimate=selected_estimate(root/'qc',selected,plan['profile']['options'])
-        explicit=limits.get('seqmap_memory_mb')
-        limits['seqmap_memory_mb']=estimate['recommended_mb'] if explicit is None else explicit
-        evidence=dict(seqmap_estimate=estimate,seqmap_budget_source='selected_qc' if explicit is None else 'configured')
+def mapping_resources(plan, root, selected, cpu=None, ram=None, *, source=None):
+    """Rebuild the pre-index budget after QC, also for plans saved by older releases."""
+    previous = plan['resources']
+    limits = dict(plan.get('limits', {}))
+    for key, field in (('max_jobs', 'parallel_jobs'), ('max_threads', 'mapper_threads')):
+        limits[key] = min(limits.get(key, previous[field]), previous[field])
+    ref_bytes = Path(plan['inputs']['reference']).stat().st_size
+    evidence = {}
     try:
+        if cpu is None:
+            cpu = genome_plan.cpu_limit()
+        if ram is None:
+            available, source = genome_plan.seqmap.memory_available_bytes()
+            ram = available // genome_plan.MIB
+        cpu, ram = min(cpu, previous['cpu']), min(ram, previous['memory_mb'])
+        evidence['source'] = source
         if plan['mapper']=='seqmap':
+            from .seqmap_memory import selected_estimate
+            estimate=selected_estimate(root/'qc',selected,plan['profile']['options'])
+            explicit=limits.get('seqmap_memory_mb')
+            limits['seqmap_memory_mb']=estimate['recommended_mb'] if explicit is None else explicit
+            evidence.update(seqmap_estimate=estimate,seqmap_budget_source='selected_qc' if explicit is None else 'configured')
             require(limits['seqmap_memory_mb']>=estimate['minimum_mb'],
                     f"Лимит SeqMap {limits['seqmap_memory_mb']} МиБ на процесс слишком мал. По выбранным FASTQ "
                     f"нужно не менее {estimate['minimum_mb']} МиБ. Автоматический бюджет с запасом "
                     f"{estimate['recommended_mb']} МиБ. Пересоздайте план без seqmap_memory_mb или увеличьте лимит.")
-        policy=genome_plan.schedule(plan['mapper'],len(plan['jobs']),Path(plan['inputs']['reference']).stat().st_size,
-                                    limits,min(cpu,plan['resources']['cpu']),min(ram,plan['resources']['memory_mb']))
-    except HistoryError as error:
-        if evidence:
-            directory=root/'mapping'
-            try:
-                directory.mkdir()
-            except FileExistsError:
-                pass  # Preserve evidence of the original attempt when a failed run is inspected again.
-            else:
-                cycle.write(directory/'resource-plan.json',dict(evidence,status='blocked',reason=str(error),limits=limits,
-                            memory_mb=min(ram,plan['resources']['memory_mb'])))
+        policy=genome_plan.schedule(plan['mapper'],len(plan['jobs']),ref_bytes,limits,cpu,ram,
+                                    index_bytes=plan.get('gem3_index_bytes') if plan.get('gem3_index') else None,
+                                    observed=previous.get('observed'))
+    except (HistoryError, OSError) as error:
+        directory=root/'mapping'
+        try:
+            directory.mkdir()
+        except FileExistsError:
+            pass  # Preserve evidence of the original attempt when a failed run is inspected again.
+        else:
+            proposal = dict(evidence, mapper=plan['mapper'], ref_bytes=ref_bytes, limits=limits, cpu=cpu, memory_mb=ram)
+            genome_plan.record_resource_failure(directory/'resource-plan.json', 'pre_index', error, proposal)
         raise
     return dict(policy,**evidence)
 
@@ -281,62 +337,31 @@ def finish(path):
     try:
         for name,filename in plan['inputs'].items():
             require(calling.signature(filename)==plan['signatures'][filename],'Изменился вход: '+name)
-        mapping.policy=mapping_resources(plan,root,selected,genome_plan.cpu_limit(),
-                                        genome_plan.seqmap.memory_available_bytes()[0]//genome_plan.MIB)
-        if plan['mapper']=='seqmap':
-            policy=mapping.policy
-            print(f"SeqMap — {policy['seqmap_memory_mb']} МиБ на процесс, одновременно пар: "
-                  f"{policy['parallel_jobs']}, процессов SeqMap на пару: {policy['mapper_threads']}.",flush=True)
-        bam=mapping.run(selected)
-        cycle.finish_step(path,'succeeded','Все части и общий BAM проверены',
-                          [bam,Path(str(bam)+'.bai'),bam.parent/'verification.json',mapping.timeline])
+        restored = genome_resume.restore_combined(root, plan, selected)
+        outputs = genome_resume.combined_files(root, plan)
+        if restored:
+            bam = outputs[0]
+            cycle.finish_step(path,'succeeded','Восстановлен проверенный общий BAM',outputs,
+                              extensions={'ngsme.resumed_from': plan['resume_checkpoint_run']})
+        else:
+            needs_mapping = not plan.get('resume_from') or mapping.needs_mapping(selected)
+            if needs_mapping:
+                mapping.policy=mapping_resources(plan,root,selected)
+            bam=mapping.run(selected)
+            if needs_mapping and plan.get('gem3_index'):
+                gem3_index.check_source(plan)
+            cycle.finish_step(path,'succeeded','Все части и общий BAM проверены',outputs)
+        if checkpoints.enabled(plan):
+            genome_resume.save_combined(root,plan,selected)
+            if not restored:
+                mapping.cleanup_after_checkpoint()
         c,h=bridge.context(path)
         c['initial_mapping_bam']=str(bam); bridge.save(path,c)
         require(read_json(bam.parent/'verification.json')['records']>0,
                 'Все прочтения остались без выравнивания. Пустой BAM и статистика картирования сохранены. Коллинг невозможен.')
         for filename in [*plan['inputs'].values(),*plan['known_sites']]:
             require(calling.signature(filename)==plan['signatures'][filename],'Вход изменился во время картирования: '+filename)
-        qc=QualityRun(path,root/'quality',plan['tools'],plan['conda'],plan['resources']['cpu'],plan['resources']['memory_mb'])
-        print('MarkDuplicates: пометка дубликатов',flush=True)
-        bam,_,metrics=qc.mark(bam)
-        table=None
-        if plan['known_sites']:
-            print('BaseRecalibrator и ApplyBQSR: перекалибровка качеств',flush=True)
-            bam,_,table=qc.recalibrate(bam,plan['inputs']['reference'],plan['known_sites'])
-        elif plan.get('bqsr_skip_reason'): qc.skip_bqsr(plan['bqsr_skip_reason'])
-        else: qc.skip_bqsr()
-        print('Qualimap: оценка BAM для коллера',flush=True)
-        qualimap=qc.qualimap(bam)
-        call_inputs=dict(plan['inputs'])
-        if 'normal_bam' in call_inputs: call_inputs.update(tumor=str(bam),bam=call_inputs.pop('normal_bam'))
-        else: call_inputs['bam']=str(bam)
-        tool=plan['caller']
-        caller=calling.make_plan(h.root,plan['conda'],plan['tools'][tool]['prefix'],plan['tools']['samtools']['prefix'],
-                                 tool,plan['calling_options'],call_inputs,plan['sample_id'])
-        target=root/'calling-plan.json'; cycle.write(target,caller)
-        print(f'Коллинг вариантов ({tool}): {bam.name} · референс {Path(call_inputs["reference"]).name}', flush=True)
-        rc=calling.execute(path,target)
-        c,h=bridge.context(path)
-        c.update(genome_call=caller['directory'])
-        bridge.save(path,c)
-        if rc: return rc
-        groups=fastqc_groups(root,plan['jobs'])
-        fastqc_scopes={p:scope for scope,files in groups.items() for p in files}
-        groups.update(native_report_groups(root,plan))
-        groups['mapping']=[qualimap/'genome_results.txt',metrics]
-        if table: groups['mapping'].append(table)
-        print('MultiQC и FastQC Analyzer: отчёты текущего запуска',flush=True)
-        call_dir=Path(caller['directory'])
-        mapme=mapme_reports(root,plan)
-        multi=qc.multiqc(multiqc_input_groups(groups,plan),calling_report=call_dir/'report.json',mapme_reports=mapme)
-        inputs=[('qualimap',qualimap/'genome_results.txt'),('markduplicates',metrics)]
-        if table: inputs.append(('bqsr',table))
-        inputs.append(('multiqc',multiqc_table(multi)))
-        assessment=qc.analyze([*(('fastqc',p) for p in fastqc_scopes),*inputs],fastqc_scopes)
-        target=publish(path,root,bam,call_dir,multi,qualimap,metrics,table,assessment,mapme=mapme)
-        print('Результаты:',target,flush=True)
-        print('Интерактивный отчёт MultiQC:',target.parent/'multiqc_report.html',flush=True)
-        return 0
+        return genome_post.finish(path,root,plan,bam,mapping_resumed=restored)
     except (calling.Cancelled,KeyboardInterrupt):
         cycle.abort(path,'Полный цикл остановлен пользователем',cancelled=True); return 130
     except Exception as exc:

@@ -3,6 +3,8 @@
 set -euo pipefail
 
 PROJECT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+EXPECTED_MAPME=$(awk -F= '/^MAPME_VERSION=/ {print $2}' "$PROJECT/ngsme.sh")
+PREVIOUS_MAPME=0.2.17
 TEST_PARENT="$PROJECT/tests/.tmp"
 mkdir -p "$TEST_PARENT"
 TEST_ROOT=$(mktemp -d "$TEST_PARENT/ngsme-test.XXXXXX")
@@ -42,8 +44,8 @@ new_case() {
     export MOCK_TRIM_FAIL=0 MOCK_TRIM_MISSING=0 MOCK_TRIM_BAD=0 MOCK_TRIM_EMPTY=0 MOCK_TRIM_NO_REPORT=0
     export MOCK_TRIM_FAIL_QUALITY= MOCK_PIP_FAIL=0
     export MOCK_ANALYZER_HELPER="$PROJECT/tests/analyzer_test_python.py"
-    export NGSME_ANALYZER_WHEEL="$PROJECT/dist/fastqc_analyzer-0.1.0-py3-none-any.whl"
-    [[ -f $NGSME_ANALYZER_WHEEL ]] || export NGSME_ANALYZER_WHEEL="$PROJECT/wheels/fastqc_analyzer-0.1.0-py3-none-any.whl"
+    export NGSME_ANALYZER_WHEEL="$PROJECT/wheels/fastqc_analyzer-0.1.0-py3-none-any.whl"
+    [[ -f $NGSME_ANALYZER_WHEEL ]] || export NGSME_ANALYZER_WHEEL="$PROJECT/dist/fastqc_analyzer-0.1.0-py3-none-any.whl"
     export NGSME_ANALYZER_AUTO=0 NGSME_ANALYZER_PYTHON="$MOCK_ROOT/analyzer-python" NGSME_ANALYZER_CONFIG= NGSME_ANALYZER_METADATA=
     mkdir -p "$MOCK_ROOT/base/conda-meta" "$MOCK_ROOT/base/bin"
     cp "$PROJECT/tests/mock-conda.sh" "$NGSME_CONDA_EXE"
@@ -78,7 +80,7 @@ add_env() {
     for cmd in "$@"; do
         printf '#!/usr/bin/env bash\nprintf "mock version 1.0 GraphMap NextGenMap SeqMap Version: 1.0 VarScan VarDict Clair3 Platypus speedseq var\\n"\n' > "$prefix/bin/$cmd"
         if [[ $cmd == mapme ]]; then
-            printf '#!/bin/sh\necho "mapme 0.2.10"\n' > "$prefix/bin/$cmd"
+            printf '#!/bin/sh\necho "mapme %s"\n' "$EXPECTED_MAPME" > "$prefix/bin/$cmd"
         fi
         chmod +x "$prefix/bin/$cmd"
     done
@@ -166,10 +168,10 @@ pass 'Reuse existing environments with spaces; return to menu'
 
 new_case missing
 add_env 'external MapMe' mapme
-printf '#!/bin/sh\necho "mapme 0.2.9"\n' > "$MOCK_ROOT/external MapMe/bin/mapme"
+printf '#!/bin/sh\necho "mapme %s"\n' "$PREVIOUS_MAPME" > "$MOCK_ROOT/external MapMe/bin/mapme"
 run_menu
-[[ $("$MOCK_ROOT/external MapMe/bin/mapme" --version) == 'mapme 0.2.9' ]] || fail 'older external MapMe was modified'
-[[ $("$NGSME_HOME/envs/ngsme-mapme/bin/mapme" --version) == 'mapme 0.2.10' ]] || fail 'bundled MapMe was not selected'
+[[ $("$MOCK_ROOT/external MapMe/bin/mapme" --version) == "mapme $PREVIOUS_MAPME" ]] || fail 'older external MapMe was modified'
+[[ $("$NGSME_HOME/envs/ngsme-mapme/bin/mapme" --version) == "mapme $EXPECTED_MAPME" ]] || fail 'bundled MapMe was not selected'
 [[ $(creates) == 35 ]] || fail 'missing packages were not created'
 [[ $(installs) == 0 ]] || fail 'unexpected install into existing environments'
 for package in sra-tools fastqc trimmomatic fastp fastqc-analyzer trim-galore cutadapt bbmap sickle-trim graphmap gem3-mapper dragmap hisat-3n nextgenmap minimap2 seqmap bwa hisat2 samtools freebayes nvc speedseq deepvariant varscan bcftools vardict-java clair3 strelka platypus-variant octopus qualimap picard gatk4 multiqc mapme; do
@@ -180,6 +182,69 @@ pass 'Create thirty-five isolated environments and verify commands'
 run_menu
 [[ $(creates) == 35 && $(installs) == 0 ]] || fail 'repeated run reinstalls working software'
 pass 'Idempotent second run'
+
+mapme_prefix="$NGSME_HOME/envs/ngsme-mapme"
+printf '#!/bin/sh\necho "mapme %s"\n' "$PREVIOUS_MAPME" > "$mapme_prefix/bin/mapme"
+run_menu
+[[ $(creates) == 35 && $(installs) == 1 ]] || fail 'older owned MapMe was not upgraded in place'
+cmp "$mapme_prefix/libexec/mapme-$EXPECTED_MAPME" "$PROJECT/third_party/mapme/mapme-linux-x86_64"
+cmp "$mapme_prefix/bin/mapme" "$PROJECT/third_party/mapme/mapme-launch"
+[[ $("$mapme_prefix/bin/mapme" --version) == "mapme $EXPECTED_MAPME" ]] || fail 'upgrade selected older MapMe'
+printf '#!/bin/sh\necho "mapme %s"\n' "$EXPECTED_MAPME" > "$mapme_prefix/libexec/mapme-$EXPECTED_MAPME"
+run_menu
+[[ $(installs) == 2 ]] || fail 'a changed owned MapMe passed only by its banner'
+cmp "$mapme_prefix/libexec/mapme-$EXPECTED_MAPME" "$PROJECT/third_party/mapme/mapme-linux-x86_64"
+pass 'Upgrade and repair the owned MapMe, preserving the older external environment'
+
+# Keep the NGSMe build and analyzer metadata identical. Only the installed adapter is stale.
+"$NGSME_TEST_PYTHON" - "$NGSME_ANALYZER_WHEEL" "$MOCK_ROOT/old.whl" "$EXPECTED_MAPME" "$PREVIOUS_MAPME" <<'PY'
+import sys
+from zipfile import ZipFile
+with ZipFile(sys.argv[1]) as current, ZipFile(sys.argv[2], 'w') as older:
+    for name in current.namelist():
+        data = current.read(name)
+        if name == 'ngsme_history/mapme_adapter.py':
+            target = f"VERSION = '{sys.argv[3]}'".encode()
+            assert data.count(target) == 1
+            data = data.replace(target, f"VERSION = '{sys.argv[4]}'".encode())
+        older.writestr(name, data)
+PY
+analyzer_prefix="$NGSME_HOME/envs/ngsme-fastqc-analyzer"
+printf '#!/bin/sh\nexec "$NGSME_TEST_PYTHON" -I "$MOCK_ANALYZER_HELPER" "$NGSME_HOME/envs/ngsme-fastqc-analyzer" "$MOCK_ROOT/old.whl" "$@"\n' > "$analyzer_prefix/bin/python"
+run_menu
+grep -Fq "найден адаптер MapMe $PREVIOUS_MAPME" "$NGSME_HOME"/logs/*.log || fail 'older adapter was not identified'
+[[ $(installs) == 3 ]] || fail 'same-build analyzer wheel was not replaced'
+contains "$NGSME_HOME/tools.tsv" $'fastqc-analyzer\tУстановлена'
+run_menu
+[[ $(installs) == 3 ]] || fail 'matching MapMe adapter was reinstalled'
+pass 'Replace an obsolete MapMe adapter even with an unchanged NGSMe build and analyzer package version'
+
+for missing in memory_decision java_policy; do
+    "$NGSME_TEST_PYTHON" - "$NGSME_ANALYZER_WHEEL" "$MOCK_ROOT/no-$missing.whl" "$missing" <<'PY'
+import sys
+from zipfile import ZipFile
+with ZipFile(sys.argv[1]) as current, ZipFile(sys.argv[2], 'w') as older:
+    for name in current.namelist():
+        data = current.read(name)
+        if name == 'ngsme_history/resource_manager.py':
+            data += f'\ndel {sys.argv[3]}\n'.encode()
+        older.writestr(name, data)
+PY
+    printf '#!/bin/sh\nexec "$NGSME_TEST_PYTHON" -I "$MOCK_ANALYZER_HELPER" "$NGSME_HOME/envs/ngsme-fastqc-analyzer" "$MOCK_ROOT/no-%s.whl" "$@"\n' "$missing" > "$analyzer_prefix/bin/python"
+    expected_installs=$(( $(installs) + 1 ))
+    run_menu
+    grep -Fq "отсутствует функция resource_manager.$missing" "$NGSME_HOME"/logs/*.log || fail "missing $missing was not identified"
+    [[ $(installs) == "$expected_installs" ]] || fail "same-version analyzer without $missing was not replaced"
+    contains "$NGSME_HOME/tools.tsv" $'fastqc-analyzer\tУстановлена'
+    run_menu
+    [[ $(installs) == "$expected_installs" ]] || fail "wheel with $missing was reinstalled"
+    pass "Replace an analyzer without $missing even when all versions match"
+done
+
+if [[ ${NGSME_TEST_SCOPE:-all} == mapme ]]; then
+    printf '\nAll %s focused checks passed.\n' "$PASS"
+    exit 0
+fi
 
 new_case fullscreen_installation
 (cd -- "$MOCK_ROOT" && printf '1\n\n0\n' | timeout --kill-after=2s 30s bash -c '

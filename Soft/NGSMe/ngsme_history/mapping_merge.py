@@ -31,8 +31,19 @@ def namespace_sam(source,target,job,reference,check=lambda:None):
 def namespace_records(inp, out, job, reference, check):
     """Validate the dictionary and write provenance-tagged records to a file or pipe."""
     header=[];seen={};rows=0;started=False
+    library = job.get('library_id')
+    rg = 'RG:Z:' + job['id']
     def write_header(out):
         require(seen==reference,'Словарь референса SAM отличается от выбранного FASTA')
+        if library is not None:
+            # A MapMe BAM already has this lane's RG. Never relabel a swapped BAM.
+            groups = [line for line in header if line.startswith('@RG\t')]
+            require(len(groups) == 1, 'MapMe: ожидается одна группа прочтений @RG')
+            tags = dict(x.split(':', 1) for x in groups[0].rstrip('\n').split('\t')[1:])
+            require((tags.get('ID'), tags.get('SM'), tags.get('LB')) == (job['id'], job['sample_id'], library),
+                    'MapMe: ID/SM/LB в нативном BAM расходятся с заданием')
+            out.writelines(header)
+            return
         for line in header:
             if not line.startswith('@RG\t'):out.write(line)
         out.write(f"@RG\tID:{job['id']}\tSM:{job['sample_id']}\n")
@@ -49,8 +60,12 @@ def namespace_records(inp, out, job, reference, check):
         original=fields[0];require(original!='*','SAM не содержит имени прочтения')
         require(not any(x.startswith(('zq:','zi:')) for x in fields[11:]),'Картировщик уже использует служебные zq/zi')
         fields[0]=qualified_name(job['id'],original)
-        fields=fields[:11]+[x for x in fields[11:] if not x.startswith('RG:')]
-        fields += ['RG:Z:'+job['id'],'zi:Z:'+job['id'],'zq:Z:'+original]
+        if library is not None:
+            require([x for x in fields[11:] if x.startswith('RG:')] == [rg],
+                    'MapMe: неверный RG записи нативного BAM')
+        else:
+            fields=fields[:11]+[x for x in fields[11:] if not x.startswith('RG:')]+[rg]
+        fields += ['zi:Z:'+job['id'],'zq:Z:'+original]
         out.write('\t'.join(fields)+'\n');rows+=1
     if not started:write_header(out)
     return rows
@@ -63,7 +78,7 @@ def fingerprint_add(value,fields):
     value['rows']+=1;value['sum']=(value['sum']+number)%(1<<256);value['xor']^=number
 
 
-def scan_bam(runner,d,relative,tools,expected,job_ids,label,sample_id):
+def scan_bam(runner,d,relative,tools,expected,job_ids,label,sample_id,libraries=None):
     values={j:{'rows':0,'sum':0,'xor':0,'primary_mapped':0} for j in job_ids};sequences={};groups={};order={}
     previous=(-1,-1)
     def accept(raw):
@@ -75,6 +90,9 @@ def scan_bam(runner,d,relative,tools,expected,job_ids,label,sample_id):
         if fields[0]=='@RG':
             tags=dict(x.split(':',1) for x in fields[1:]);identifier=tags['ID']
             require(identifier not in groups and tags.get('SM')==sample_id,'Неверный образец SM или повторный RG в BAM')
+            if libraries:
+                require(identifier in libraries and tags.get('LB') == libraries[identifier],
+                        'Неверная библиотека LB в BAM')
             groups[identifier]=tags['SM'];return
         if fields[0].startswith('@'):return
         require(len(fields)>=11,'Повреждённая запись BAM')
@@ -96,20 +114,23 @@ def scan_bam(runner,d,relative,tools,expected,job_ids,label,sample_id):
 def merge_bam(runner,d,plan):
     sample=common_sample(plan)
     tools=plan['tools'];reference=plan['reference']['sequences'];ids=[j['id'] for j in plan['jobs']]
+    libraries = {j['id']: j['library_id'] for j in plan['jobs'] if 'library_id' in j}
     baseline={};paths=[]
     for job in plan['jobs']:
         relative=job['directory']+'/alignments.sorted.bam';paths.append(relative)
-        baseline.update(scan_bam(runner,d,relative,tools,reference,[job['id']],'verify-'+job['id'],sample))
+        baseline.update(scan_bam(runner,d,relative,tools,reference,[job['id']],'verify-'+job['id'],sample,libraries))
     atomic(d/'merge-inputs.txt',('\n'.join(paths)+'\n').encode('utf-8'))
     prefix=tools['samtools']['prefix'];binary=str(Path(prefix)/'bin/samtools');threads=max(0,plan['settings']['threads']-1)
     runner.command('merge',[binary,'merge','-@',str(threads),'-o','.combined.bam','-b','merge-inputs.txt'],prefix,d,expected=['.combined.bam'])
     runner.command('check-merged',[binary,'quickcheck','-v','.combined.bam'],prefix,d)
-    observed=scan_bam(runner,d,'.combined.bam',tools,reference,ids,'verify-merged',sample)
+    observed=scan_bam(runner,d,'.combined.bam',tools,reference,ids,'verify-merged',sample,libraries)
     require(observed==baseline,'Объединённый BAM отличается по записям/группам/контрольным суммам')
     for job in plan['jobs']:
         reads=job['counts']['total_reads']
         require(observed[job['id']]['primary_mapped']<=reads,'Число первичных выравниваний превышает число входных прочтений')
         observed[job['id']]['input_reads']=reads
+        if libraries:
+            observed[job['id']]['library_id'] = libraries[job['id']]
     runner.command('index-merged',[binary,'index','-c','.combined.bam'],prefix,d,expected=['.combined.bam.csi'])
     runner.command('flagstat-merged',[binary,'flagstat','-O','json','.combined.bam'],prefix,d,stdout='flagstat.json',expected=['flagstat.json'])
     runner.check();os.replace(d/'.combined.bam',d/'combined.bam');os.replace(d/'.combined.bam.csi',d/'combined.bam.csi')

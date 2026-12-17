@@ -31,7 +31,7 @@ cycle_screen_header() {
 cycle_screen_watch() {
     local transcript=$1 start=$SECONDS frame=0 rows cols size=
     local -a frames=('|' '/' '-' '\')
-    while :; do
+    while kill -0 "$$" 2>/dev/null; do
         if (( SCREEN_ACTIVE && frame%4 == 0 )) && [[ -t 1 ]] && read -r rows cols < <(stty size <&"$CYCLE_SCREEN_FD" 2>/dev/null); then
             if (( rows && cols )) && [[ $size != "$rows-$cols" ]]; then
                 size="$rows-$cols"
@@ -201,13 +201,24 @@ PY
 cycle_qc_analysis() {
     local -x NGSME_MONITOR_PHASE=raw
     [[ $3 == baseline ]] || NGSME_MONITOR_PHASE=post
-    local manifest=$1 directory=$2 phase=$3 mode sample dataset metadata education rc
+    local manifest=$1 directory=$2 phase=$3 mode sample dataset metadata education rc restored_reports=
     local FASTQC_DESTINATION="$directory/fastqc"
     local -a FASTQ_FILES=() FASTQC_REPORTS=() FASTQC_INPUTS=() args=()
     mkdir -p -- "$directory/analysis" || return 1
     mapfile -t FASTQ_FILES < <(cycle_manifest_files "$manifest")
     mode=$(json_get "$manifest" mode) || return 1
-    fastqc_batch || return 1
+    if [[ ${GENOME_ACTIVE:-0} == 1 ]]; then
+        restored_reports=$(analyzer_python -m ngsme_history.qc_resume restore "$NGSME_MONITOR_PHASE" "$HISTORY_CONTEXT") || return 1
+    fi
+    if [[ -n $restored_reports ]]; then
+        mapfile -t FASTQC_REPORTS <<< "$restored_reports"
+        FASTQC_INPUTS=("${FASTQ_FILES[@]}")
+    else
+        fastqc_batch || return 1
+        if [[ ${GENOME_ACTIVE:-0} == 1 ]]; then
+            analyzer_python -m ngsme_history.qc_resume save "$NGSME_MONITOR_PHASE" "$HISTORY_CONTEXT" "${FASTQC_REPORTS[@]}" || return 1
+        fi
+    fi
     metadata="$directory/metadata.json"
     analyzer_python - "$CYCLE_RUN_DIR/metadata.json" "$metadata" "$phase" <<'PY'
 import json,sys
@@ -238,6 +249,7 @@ cycle_processing_branch() {
     local -x NGSME_MONITOR_PHASE=post
     local baseline=$1 resolution=$2 directory=$3 mode quality minimum window policy adapter operations processing_step before_analysis before_stats
     local TRIM_DESTINATION="$directory/reads" TRIM_REPORT_DESTINATION="$directory/reports"
+    local LAST_TRIM_OUTPUT= LAST_TRIM_REPORTS= LAST_TRIM_STAGE= restored_reads=
     local -a TRIM_R1=() TRIM_R2=() files=()
     mapfile -t files < <(cycle_manifest_files "$baseline")
     TRIM_R1=("${files[0]}"); [[ ${#files[@]} != 2 ]] || TRIM_R2=("${files[1]}")
@@ -248,10 +260,20 @@ cycle_processing_branch() {
     quality=$(json_get "$resolution" quality); minimum=$(json_get "$resolution" minimum_length)
     window=$(json_get "$resolution" window); policy=$(json_get "$resolution" adapter_policy); adapter=$(json_get "$resolution" adapter_fasta)
     operations=$(analyzer_python -c 'import json,sys; print(",".join(json.load(open(sys.argv[1],encoding="utf-8"))["operations"]))' "$resolution") || return 1
-    trim_batch "$CYCLE_TOOL" "${mode^^}" "$quality" "$minimum" "$window" cycle "$policy" "$adapter" "$operations" || return 1
+    if [[ ${GENOME_ACTIVE:-0} == 1 ]]; then
+        restored_reads=$(analyzer_python -m ngsme_history.qc_resume restore trim "$HISTORY_CONTEXT") || return 1
+    fi
+    if [[ -n $restored_reads ]]; then
+        LAST_TRIM_OUTPUT=$restored_reads
+    else
+        trim_batch "$CYCLE_TOOL" "${mode^^}" "$quality" "$minimum" "$window" cycle "$policy" "$adapter" "$operations" || return 1
+    fi
     processing_step=$(history_bridge get --field last_tool_step) || return 3
     cycle_call manifest --context "$HISTORY_CONTEXT" --manifest "$baseline" --directory "$LAST_TRIM_OUTPUT" --output "$directory/dataset.json" >> "$LOG_FILE" 2>&1 || return 1
     cycle_call count --context "$HISTORY_CONTEXT" --manifest "$directory/dataset.json" --output "$directory/counts.json" >> "$LOG_FILE" 2>&1 || return 1
+    if [[ ${GENOME_ACTIVE:-0} == 1 && -z $restored_reads ]]; then
+        analyzer_python -m ngsme_history.qc_resume save trim "$HISTORY_CONTEXT" || return 1
+    fi
     cycle_qc_analysis "$directory/dataset.json" "$directory/post" processed || return 1
     before_analysis=$(cycle_get baseline_analysis); before_stats=$(cycle_get baseline_stats)
     mkdir -p -- "$directory/comparison" || return 1

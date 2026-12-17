@@ -37,14 +37,37 @@ mapping_ui_launch() {
         --map --project "${CURRENT_PROJECT##*/}" --config "$1"
 }
 
+mapping_print_report() {
+    # Keep the stored report intact and skip an already displayed console line.
+    if [[ -n ${2:-} ]]; then grep -Fvx -- "$2" "$1" || :
+    else cat -- "$1"; fi
+}
+
 mapping_draw_jobs() {
-    local tick=$1 elapsed=$2 phase=$3 row index start status seconds label detail mark page_size=$((MAP_UI_LOG_ROW-14))
+    local tick=$1 elapsed=$2 phase=$3 row index start status seconds label detail mark page_size first_row=14 warning=
     local -a jobs=() rows=() WINDOW_ROWS frames=('|' '/' '-' '\')
     [[ -s $MAP_UI_DIRECTORY/jobs.tsv ]] || return 1
     mapfile -t jobs < "$MAP_UI_DIRECTORY/jobs.tsv"
+    [[ ! -s $MAP_UI_DIRECTORY/memory-warning ]] || warning=$(< "$MAP_UI_DIRECTORY/memory-warning")
+    if (( FULLSCREEN )) && [[ -n $warning ]]; then
+        # Keep the current warning above all pages, leaving at least one job row.
+        window_wrap "$warning"
+        for row in "${WINDOW_ROWS[@]}"; do
+            (( first_row < MAP_UI_LOG_ROW-1 )) || break
+            [[ $warning == "${MAP_UI_WARNING:-}" ]] || line "$first_row" "$row"
+            first_row=$((first_row+1))
+        done
+    elif [[ ! -t 1 && -n $warning && $warning != "${MAP_UI_WARNING:-}" ]]; then
+        printf '%s\n' "$warning"
+    fi
+    MAP_UI_WARNING=$warning
+    page_size=$((MAP_UI_LOG_ROW-first_row))
     (( page_size > 0 )) || page_size=1
     if (( ! FULLSCREEN )) && [[ ! -t 1 ]] && (( tick % 16 != 0 )); then return 0; fi
-    if (( ! FULLSCREEN )) && [[ -t 1 ]]; then printf '\033[H\033[2J%s | %s с\n' "$phase" "$elapsed"; fi
+    if (( ! FULLSCREEN )) && [[ -t 1 ]]; then
+        printf '\033[H\033[2J%s | %s с\n' "$phase" "$elapsed"
+        [[ -z $warning ]] || printf '%s\n' "$warning"
+    fi
     for index in "${!jobs[@]}"; do
         IFS=$'\t' read -r status seconds label detail <<< "${jobs[index]}"
         case "$status" in
@@ -64,14 +87,14 @@ mapping_draw_jobs() {
         start=$((MAP_UI_PAGE*page_size))
         line 12 "$phase | Прошло: ${elapsed} с"
         line 13 "Файлы / пары: ${#jobs[@]} | Страница $((MAP_UI_PAGE+1))/$(((${#rows[@]}+page_size-1)/page_size))  [>] [<]"
-        for ((row=0;row<page_size;row++)); do line "$((14+row))" "${rows[start+row]:-}"; done
+        for ((row=0;row<page_size;row++)); do line "$((first_row+row))" "${rows[start+row]:-}"; done
     fi
     return 0
 }
 
 mapping_run_interactive() {
     local config=$1 key rc tick=0 elapsed phase='Подготовка к запуску' last_phase= start=$SECONDS
-    local old_int old_term row text MAP_UI_PAGE=0 MAP_UI_LOG_ROW WINDOW_NEXT_ROW
+    local old_int old_term row text MAP_UI_PAGE=0 MAP_UI_LOG_ROW MAP_UI_WARNING= WINDOW_NEXT_ROW
     local -a frames=('|' '/' '-' '\') WINDOW_ROWS
     command -v setsid >/dev/null || { MESSAGE='Для картирования нужен setsid (util-linux).'; return 1; }
     ensure_project_dir logs || return 1
@@ -156,7 +179,7 @@ mapping_run_interactive() {
         fi
     else
         [[ ! -t 1 ]] || printf '\n'
-        cat -- "$MAP_UI_DIRECTORY/console.log"
+        mapping_print_report "$MAP_UI_DIRECTORY/console.log" "$MAP_UI_WARNING"
     fi
     return "$rc"
 }
@@ -201,6 +224,14 @@ check_mapping_tool() {
         seqmap) mapping_probe "$prefix" seqmap 'SeqMap' ;;
         mapme)
             [[ -x $prefix/bin/mapme ]] || return 1
+            if [[ -f $prefix.ngsme-owner ]]; then
+                # A shared installation can contain a launcher from a different NGSMe release.
+                if ! cmp -s -- "$prefix/bin/mapme" "$NGSME_ROOT/third_party/mapme/mapme-launch" ||
+                   ! cmp -s -- "$prefix/libexec/mapme-$MAPME_VERSION" "$NGSME_ROOT/third_party/mapme/mapme-linux-x86_64"; then
+                    printf 'Скрипт запуска или бинарник в %s отличается от комплекта MapMe %s.\n' "$prefix" "$MAPME_VERSION" >&2
+                    return 1
+                fi
+            fi
             banner=$(timeout --kill-after=2s 15s "$prefix/bin/mapme" --version </dev/null) || return 1
             printf '%s\n' "$banner"
             [[ $banner == "mapme $MAPME_VERSION" ]] ;;
@@ -302,6 +333,9 @@ PY
         esac
         printf '\nЭтап %s: ' "${fields[4]}" >> "$LOG_FILE"
         printf '%q ' "${fields[@]:5}" >> "$LOG_FILE"; printf '\n' >> "$LOG_FILE"
+        if [[ $tool == mapme && ${fields[4]} == batch ]]; then
+            printf 'Журнал выбора режима индекса MapMe: %s\n' "${fields[2]}" >> "$LOG_FILE"
+        fi
         # A separate process group contains conda and every child of the mapper.
         # All paths and arguments originate from the validated frozen plan.
         MAP_INDEX=$n
@@ -310,8 +344,16 @@ PY
         MAP_PENDING_SIGNAL=0
         trap 'MAP_PENDING_SIGNAL=130' INT
         trap 'MAP_PENDING_SIGNAL=143' TERM
-        (cd -- "${fields[0]}" && exec setsid --wait "${fields[@]:5}") \
-            > "${fields[2]}" 2> "${fields[3]}" </dev/null &
+        (
+            cd -- "${fields[0]}" || exit 3
+            set -o noclobber
+            if [[ ${fields[4]} == batch && -z ${NGSME_MAPPING_UI_DIR:-} ]]; then
+                # Only the actual worker can notify the CLI during execution.
+                exec {warning_fd}>&2
+                export NGSME_MAPPING_WARNING_FD=$warning_fd
+            fi
+            exec setsid --wait "${fields[@]:5}" > "${fields[2]}" 2> "${fields[3]}" </dev/null
+        ) &
         MAP_PID=$!
         trap 'mapping_signal 130' INT
         trap 'mapping_signal 143' TERM
@@ -327,7 +369,7 @@ PY
 }
 
 mapping_from_config() {
-    local config=$1 rc=0 final_rc
+    local config=$1 rc=0 final_rc warning=
     MAP_DIRECTORY= MAP_PID= MAP_INDEX=
     mapping_activity 'Подготовка окружения и истории проекта'
     trap 'mapping_signal 130' INT
@@ -351,7 +393,10 @@ mapping_from_config() {
     trap 'exit 143' TERM
     if (( rc == 0 )); then MESSAGE="Картирование завершено: $MAP_DIRECTORY";
     else MESSAGE=${MESSAGE:-"Картирование не завершено. См. $LOG_FILE"}; fi
-    if [[ -n $MAP_DIRECTORY && -f $MAP_DIRECTORY/mapping-report.txt ]]; then cat -- "$MAP_DIRECTORY/mapping-report.txt"; fi
+    if [[ -n $MAP_DIRECTORY && -f $MAP_DIRECTORY/mapping-report.txt ]]; then
+        [[ ! -s $MAP_DIRECTORY/logs/memory-warning.log ]] || warning=$(< "$MAP_DIRECTORY/logs/memory-warning.log")
+        mapping_print_report "$MAP_DIRECTORY/mapping-report.txt" "$warning"
+    fi
     printf '%s\nЖурнал: %s\n' "$MESSAGE" "$LOG_FILE"
     mapping_activity 'Обработка завершена'
     return "$rc"
@@ -470,7 +515,7 @@ mapping_choose_mode() {
     MAP_MODE_NOTICE=
     if [[ $tool == mapme ]]; then
         INPUT=pe
-        MAP_MODE_NOTICE="MapMe $MAPME_VERSION: автоматически выбран PE для коротких парных DNA-прочтений."
+        MAP_MODE_NOTICE="MapMe $MAPME_VERSION: автоматически выбран PE. Модель MAPQ требует исходный FASTA GRCh38.p14 (GCF_000001405.40)."
         progress "$MAP_MODE_NOTICE"
         return 0
     fi
@@ -602,7 +647,7 @@ mapping_menu() {
         mapping_ask 'Число потоков на одно задание (1–64)' 2 || return 0; threads=$INPUT
     fi
     if (( job_count > 1 )) && [[ $tool != mapme ]]; then
-        mapping_ask "Одновременно выполняемых заданий (1–64), всего: $job_count" 2 'Каждое задание использует свой процесс и память; остальные ждут очереди.' || return 0; parallel=$INPUT
+        mapping_ask "Максимум одновременных заданий (1–64), всего $job_count" 2 'Каждое задание использует свой процесс и память. Остальные ждут очереди.' || return 0; parallel=$INPUT
     fi
     if [[ $tool == hisat-3n ]]; then
         mapping_ask 'Подтверждённая конверсия: C,T / T,C / A,G / G,A' '' 'HISAT-3N не заменяет HISAT2 для обычных данных без конверсии.' || return 0; base=$INPUT
@@ -629,8 +674,8 @@ PY
         line 15 "Выбрано заданий: $job_count; общий референс для всех."
         line 16 'Индивидуальные результаты и проверенный общий файл будут сохранены.'
         line 17 "Профиль: ${preset:-стандартный}; конверсия: ${base:-нет}"
-        [[ $tool != mapme ]] || line 17 'MapMe: short-pe, CPU, калиброванный MAPQ для каждого конца пары.'
-        line 18 "Одновременно заданий: $parallel; потоков на задание: $threads."
+        [[ $tool != mapme ]] || line 17 'MapMe: short-pe, CPU, калиброванный MAPQ для каждого конца пары (GRCh38.p14).'
+        line 18 "До $parallel заданий одновременно. Потоков на задание: $threads."
         line 19 "${MAP_MODE_NOTICE:-SE/PE выбран пользователем.}"
         line "$((HEIGHT-2))" '[1] Запустить | [0] Отмена'
         if read_input 'Действие: ' && [[ $INPUT == 1 ]]; then

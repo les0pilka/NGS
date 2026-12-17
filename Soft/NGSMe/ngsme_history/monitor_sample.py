@@ -10,6 +10,7 @@ import time
 
 from .io import atomic,encoded
 from .monitor_events import clock,stat_row
+from .monitor_memory import memory_sample
 
 PAGE=os.sysconf('SC_PAGE_SIZE') if hasattr(os,'sysconf') else 4096
 TICKS=os.sysconf('SC_CLK_TCK') if hasattr(os,'sysconf') else 100
@@ -108,6 +109,7 @@ def collect(out,project,rid,root,interval):
     with (out/'samples.jsonl').open('x') as samples,(out/'disk.jsonl').open('x') as disk,(out/'events.jsonl').open('rb') as events,wake_channel(out) as wake:
         while True:
             t=clock()
+            available=memory_sample()
             flags=(out/'stop').is_file() or stopping
             rootnow=stat_row(root)
             lost=not rootnow or rootnow[1]!=rootrow[1]
@@ -138,7 +140,8 @@ def collect(out,project,rid,root,interval):
                 item['last_ns']=t
                 pss=(0 if state==b'Z' else proportional(pid)) if pss_due else None
                 values.append([key,parent_key,max(0,rss)*PAGE,pss])
-            write_line(samples,dict(t=t,pss_sample=pss_due,processes=values,trigger='boundary' if boundary else 'periodic'))
+            write_line(samples,dict(t=t,pss_sample=pss_due,processes=values,
+                                    trigger='boundary' if boundary else 'periodic',**available))
             samples.flush()
             if boundary:
                 try: atomic(out/'sample-at',str(t).encode('ascii'))

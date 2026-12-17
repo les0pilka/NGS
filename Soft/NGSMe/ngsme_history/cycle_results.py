@@ -3,7 +3,7 @@ from pathlib import Path
 import shutil
 import tempfile
 
-from . import bridge,cycle,mapme_adapter
+from . import bridge,cycle,mapme_adapter,mapme_groups
 from .io import atomic,digest,encoded,local_path,read_json
 from .quality_run import link_or_copy
 from .validation import require
@@ -104,7 +104,8 @@ def publish(context,run,bam,call,multi,qualimap,metrics,table,assessment,mapme=(
     for r1,_,work in mapme:
         for native in (work/mapme_adapter.RUN, work/mapme_adapter.SUMMARY):
             sources[reportdir/'Mapping'/'MapMe'/r1/native.name] = native
-    for f in (run/'mapping/timeline.jsonl',run/'mapping/combined/verification.json',run/'genome-plan.json'):
+    for f in (run/'mapping/timeline.jsonl',run/'mapping/combined/verification.json',
+              run/'mapping'/mapme_groups.JOURNAL,run/'genome-plan.json'):
         if f.is_file(): sources[reportdir/'Mapping'/f.name]=f
     html = Path('reports/MultiQC/multiqc_report.html')
     require(html in sources, 'Отсутствует итоговый HTML MultiQC')

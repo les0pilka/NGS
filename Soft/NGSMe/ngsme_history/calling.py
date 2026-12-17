@@ -25,7 +25,7 @@ from .io import atomic, digest, encoded, read_json
 from .validation import HistoryError, require
 from .writer import artifact, now, uid
 from .wizard_window import WizardWindow
-from . import monitor_events as monitor
+from . import NGSME_VERSION, monitor_events as monitor, monitor_memory
 
 
 class Cancelled(Exception):
@@ -208,7 +208,7 @@ def make_plan(project, conda, prefix, sam_prefix, tool, opts, inputs, sample=Non
     if tool == 'deepvariant' and not (Path(prefix)/'bin/run_deepvariant').is_file(): version = '1.9.0 (CPU image)'
     if tool == 'speedseq' and digest(Path(prefix)/'bin/speedseq') == '1832bbd1188607a91e27f2b913262ae194701116e70e7adfa1f04fd87c7c28cd':
         version = '0.1.2'
-    plan = dict(schema_version='1.0', ngsme_version='0.6.5-post1', tool=tool, tool_version=version,
+    plan = dict(schema_version='1.0', ngsme_version=NGSME_VERSION, tool=tool, tool_version=version,
                 project=str(project), directory=str(directory), conda=str(conda), prefix=str(prefix),
                 sam_prefix=str(sam_prefix), sample_id=sample or headers.get('tumor',headers['bam'])['sample'] or project.name,
                 options=opts, inputs=inputs, headers=headers, signatures={k:signature(v) for k,v in inputs.items()})
@@ -377,15 +377,16 @@ class Runner:
     def check(self):
         if self.interrupted: raise Cancelled()
 
-    def run(self, st):
+    def run(self, st, *, progress=None):
         self.check()
         record = dict(**st, started_at=now(), exit_codes=[])
         self.commands.append(record)
         self.children = []
         measured=monitor.folder() is not None
         watchers=[]
-        def running(p):
-            return (p.returncode if measured else p.poll()) is None
+        diagnosis=None
+        def status(p):
+            return p.returncode if measured else p.poll()
         try:
             with ExitStack() as stack:
                 log = stack.enter_context(self.log.open('ab'))
@@ -393,6 +394,7 @@ class Runner:
                 log.flush()
                 dst = stack.enter_context((self.work/st['stdout']).open('xb')) if st['stdout'] else log
                 prev = None
+                before=monitor_memory.memory_sample()
                 for i,argv in enumerate(st['pipeline']):
                     self.check()
                     started=monitor.clock() if measured else None
@@ -403,13 +405,19 @@ class Runner:
                     if measured: watchers.append(monitor.ExitMeasurement(p,started))
                     if prev: prev.close()
                     prev = p.stdout
-                while any(running(p) for p in self.children):
+                while True:
                     self.check()
-                    if any(p.returncode not in (0,None) for p in self.children): break
+                    codes=[status(p) for p in self.children]
+                    if None not in codes or any(code not in (0,None) for code in codes): break
+                    if progress is not None: progress()
                     time.sleep(.1)
+                # Exclude any SIGKILL we issue ourselves to clean up the rest of the pipe.
+                for code in codes:
+                    diagnosis=monitor_memory.kill_diagnosis(code,before,cancelled=self.interrupted)
+                    if diagnosis: break
         finally:
             for p in self.children:
-                if running(p):
+                if status(p) is None:
                     try: os.killpg(p.pid,signal.SIGTERM)
                     except ProcessLookupError: pass
             for i,p in enumerate(self.children):
@@ -424,14 +432,17 @@ class Runner:
                     if measured: watchers[i].thread.join()
                     else: p.wait()
                 if p.stdout: p.stdout.close()
-            record.update(finished_at=now(), exit_codes=[p.returncode for p in self.children])
+            details={'memory_diagnosis':diagnosis} if diagnosis and not self.interrupted else {}
+            record.update(finished_at=now(), exit_codes=[p.returncode for p in self.children], **details)
             if measured:
                 monitor.command(st['label'],st['pipeline'],self.work,[w.data for w in watchers],
-                                self.work/st['stdout'] if st['stdout'] else self.log,self.log)
+                                self.work/st['stdout'] if st['stdout'] else self.log,self.log,**details)
             self.children=[]
             atomic(self.work.parent/'commands.json', encoded(self.commands, True))
         self.check()
-        require(record['exit_codes']==[0]*len(st['pipeline']), st['label']+': коды '+str(record['exit_codes']))
+        error=st['label']+': коды '+str(record['exit_codes'])
+        if diagnosis: error+=' · '+diagnosis['message']
+        require(record['exit_codes']==[0]*len(st['pipeline']), error)
 
 
 def verify_vcf(path, contigs):

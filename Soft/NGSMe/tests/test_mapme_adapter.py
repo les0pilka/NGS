@@ -1,11 +1,12 @@
 import gzip
+import hashlib
 import json
 import os
 from pathlib import Path
-import random
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from ngsme_history import bridge, mapping, mapping_batch, mapme_adapter as adapter
 from ngsme_history.io import read_json
@@ -36,13 +37,21 @@ class MapMeAdapterTests(unittest.TestCase):
         with self.assertRaises(HistoryError):
             mapping.config(self.work/'unused', dict(tool='mapme',mode='se'))
 
-    def test_reference_rejects_ambiguous_bases_without_altering_source(self):
-        ref = self.work/'ref.fa'
-        original = b'>chr1\nACGTY\n'
-        ref.write_bytes(original)
-        with self.assertRaisesRegex(HistoryError, 'A/C/G/T/N'):
-            mapping.canonical_reference(ref, self.work/'copy.fa', mapme=True)
-        self.assertEqual(ref.read_bytes(), original)
+    def test_reference_requires_exact_uncompressed_bytes_and_preserves_iupac(self):
+        original = b'>chr1 with spaces\nACGTY\nA\n>chr2 extra\nMN\n'
+        expected = hashlib.sha256(original).hexdigest()
+        ref = self.work/'ref.fa.gz'
+        dest = self.work/'copy.fa'
+        ref.write_bytes(gzip.compress(original))
+        with patch.object(adapter, 'REFERENCE_SHA256', expected):
+            info, source = adapter.snapshot_reference(ref, dest)
+            self.assertEqual(info['sequences'], {'chr1':6,'chr2':2})
+            self.assertEqual(info['normalized_sha256'], expected)
+            self.assertEqual(source['sha256'],hashlib.sha256(ref.read_bytes()).hexdigest())
+            ref.write_bytes(gzip.compress(original.replace(b'ACGTY\nA', b'ACGTYA')))
+            with self.assertRaisesRegex(HistoryError, 'SHA-256'):
+                adapter.snapshot_reference(ref, dest)
+            self.assertEqual(dest.read_bytes(), original)
 
     def test_native_receipt_survives_bam_cleanup_and_rejects_partial_input(self):
         native = self.work/adapter.OUTPUT
@@ -76,13 +85,55 @@ class MapMeAdapterTests(unittest.TestCase):
         hist = [0]*41
         hist[0],hist[18],hist[20],hist[33] = 3,1,1,1
         stats = dict(policy='calibrated', mapped=4, unmapped=2, histogram=hist,
-                     model_id='test', model_sha256=adapter.MODEL_SHA256)
+                     model_id=adapter.MODEL_ID, model_sha256=adapter.MODEL_SHA256,
+                     reference_binding=dict(kind='exact_fasta_sha256',sha256=adapter.REFERENCE_SHA256),
+                     reference_identity=dict(sha256=adapter.REFERENCE_SHA256))
         summary = dict(marker,config={'mapme_version':adapter.VERSION},input_fully_read=True,input_sets=[row],
                        mapq_policy='calibrated',mapq_calibrated=True,mapq=stats)
         path = self.work/adapter.SUMMARY
         path.write_text(json.dumps(summary))
         result = adapter.verify_output(self.work,6)
         self.assertEqual((result['mapped_mapq0'],result['mapped_ge20'],result['mapped_ge30']), (1,2,1))
+        # Native worker diagnostics are optional and do not change acceptance or MAPQ.
+        summary['runtime_workers'] = {'pipeline': {}}
+        path.write_text(json.dumps(summary))
+        self.assertEqual(adapter.verify_output(self.work,6), result)
+        stats['reference_identity']['sha256'] = '0'*64
+        path.write_text(json.dumps(summary))
+        with self.assertRaisesRegex(HistoryError,'референс'):
+            adapter.verify_output(self.work,6)
+        stats['reference_identity']['sha256'] = adapter.REFERENCE_SHA256
+        del summary['runtime_workers']
+        for archived in ('0.2.12', '0.2.13', '0.2.14', '0.2.15', '0.2.16', '0.2.17'):
+            previous_v2 = dict(summary, config={'mapme_version':archived})
+            path.write_text(json.dumps(previous_v2))
+            self.assertEqual(adapter.read_summary(self.work)['reference_sha256'], adapter.REFERENCE_SHA256)
+            with self.assertRaisesRegex(HistoryError, 'MapMe ' + adapter.VERSION):
+                adapter.verify_output(self.work,6)
+        stats['reference_identity']['sha256'] = '0'*64
+        path.write_text(json.dumps(previous_v2))
+        with self.assertRaisesRegex(HistoryError, 'референс'):
+            adapter.read_summary(self.work)
+        stats['reference_identity']['sha256'] = adapter.REFERENCE_SHA256
+        unbound = dict(stats, reference_binding={'kind':'unbound_legacy'})
+        path.write_text(json.dumps(dict(previous_v2, mapq=unbound)))
+        with self.assertRaisesRegex(HistoryError, 'референс'):
+            adapter.read_summary(self.work)
+        unbound.update(model_id='mapme-0.2.10-grch38-truth-v1-r2',
+                       model_sha256='c76d69bc8b63e0c9856f6262ce55b305a14bb2939ee82272ad5bb9effdd86137')
+        path.write_text(json.dumps(dict(previous_v2, mapq=unbound)))
+        self.assertNotIn('reference_sha256', adapter.read_summary(self.work))
+        with self.assertRaises(HistoryError):
+            adapter.verify_output(self.work,6)
+        for previous in ('0.2.10','0.2.11'):
+            legacy = dict(summary,config={'mapme_version':previous},mapq=dict(
+                policy='calibrated',mapped=4,unmapped=2,histogram=hist,
+                model_id='mapme-0.2.10-grch38-truth-v1-r2',
+                model_sha256='c76d69bc8b63e0c9856f6262ce55b305a14bb2939ee82272ad5bb9effdd86137'))
+            path.write_text(json.dumps(legacy))
+            self.assertEqual(adapter.read_summary(self.work)['version'],previous)
+            with self.assertRaises(HistoryError):
+                adapter.verify_output(self.work,6)
         stats['model_sha256'] = '0'*64
         path.write_text(json.dumps(summary))
         with self.assertRaisesRegex(HistoryError,'модель'):
@@ -96,14 +147,34 @@ class MapMeAdapterTests(unittest.TestCase):
         with self.assertRaises(HistoryError):
             adapter.read_summary(self.work,6)
 
+    def test_old_single_plan_rejected_before_command_or_history_update(self):
+        path = self.work/'mapping-plan.json'
+        for banner in ('mapme 0.2.12', 'mapme 0.2.14', 'mapme 0.2.15', 'mapme 0.2.16',
+                       'mapme 0.2.17', None, 'mapme '+adapter.VERSION+' '):
+            plan = dict(settings=dict(tool='mapme'), tools=dict(mapme=dict(version=banner)), commands=[{}])
+            path.write_text(json.dumps(plan))
+            ctx = dict(mapping_directory=str(self.work), mapping=dict(plan_sha256=mapping.digest(path)))
+            with self.subTest(banner=banner), patch.object(mapping, 'context', return_value=(ctx, None)):
+                with self.assertRaisesRegex(HistoryError, 'новый план'):
+                    mapping.command('unused', 0)
+                with self.assertRaisesRegex(HistoryError, 'новый план'):
+                    mapping.finish('unused', 1)
+            self.assertEqual(list(self.work.iterdir()), [path])
+
     def test_old_and_published_batch_plans_cannot_overwrite_the_originals(self):
         plan_path = self.work/'mapping-plan.json'
         plan = dict(schema_version='2.0.0', directory=str(self.work), settings=dict(tool='mapme',sample_id='sample'),
                     jobs=[dict(sample_id='sample')], tools={'mapme':{'version':'mapme 0.2.9'}})
-        plan_path.write_text(json.dumps(plan))
-        with self.assertRaisesRegex(HistoryError, 'новый план'):
-            mapping_batch.run(plan_path, 'unused')
-        self.assertEqual(list(self.work.iterdir()), [plan_path])
+        for older in ('0.2.9','0.2.10','0.2.11','0.2.12','0.2.15','0.2.16','0.2.17'):
+            plan['tools']['mapme']['version'] = 'mapme ' + older
+            plan_path.write_text(json.dumps(plan))
+            with self.assertRaisesRegex(HistoryError, 'новый план'):
+                mapping_batch.run(plan_path, 'unused')
+            ctx = dict(mapping_directory=str(self.work))
+            with patch.object(mapping_batch, 'context', return_value=(ctx, None)):
+                with self.assertRaisesRegex(HistoryError, 'новый план'):
+                    mapping_batch.finish('unused', 1)
+            self.assertEqual(list(self.work.iterdir()), [plan_path])
         artifacts = {'combined.bam':b'previous BAM', 'merge-verification.json':b'previous verification',
                      'batch-state.json':b'{"status":"succeeded"}'}
         for filename, data in artifacts.items():
@@ -115,8 +186,9 @@ class MapMeAdapterTests(unittest.TestCase):
         for filename, data in artifacts.items():
             self.assertEqual((self.work/filename).read_bytes(),data)
 
-    @unittest.skipUnless(all(os.getenv(v) for v in ('NGSME_TEST_MAPME','NGSME_TEST_SAMTOOLS','NGSME_TEST_CONDA')),
-                         'Set paths to MapMe, SAMtools and Conda to run the native test')
+    @unittest.skipUnless(all(os.getenv(v) for v in ('NGSME_TEST_MAPME','NGSME_TEST_SAMTOOLS','NGSME_TEST_CONDA',
+                                                    'NGSME_TEST_MAPME_BATCH_REFERENCE')),
+                         'Opt-in whole-GRCh38.p14 indexing test: set the real FASTA and native tool paths')
     def test_two_real_mapper_jobs_share_index_and_preserve_bam(self):
         exe = Path(os.environ['NGSME_TEST_MAPME']).resolve()
         sam = Path(os.environ['NGSME_TEST_SAMTOOLS']).resolve()
@@ -127,11 +199,15 @@ class MapMeAdapterTests(unittest.TestCase):
         (prefix/'conda-meta/history').touch()
         (prefix/'bin').mkdir()
         (prefix/'bin/mapme').symlink_to(exe)
-        genome = ''.join(random.Random(65).choices('ACGT',k=2500))
-        reference = self.work/'референс.fa'
-        reference.write_text('>chr1\n'+genome+'\n')
+        reference = Path(os.environ['NGSME_TEST_MAPME_BATCH_REFERENCE']).resolve()
+        local = self.work/'референс.fa'
+        local.symlink_to(reference)
+        subprocess.run([sam,'faidx',local],check=True)
+        ref_record = subprocess.check_output([sam,'faidx',local,'NC_000001.11:50419134-50420533'],text=True)
+        genome = ''.join(ref_record.splitlines()[1:]).upper()
+        self.assertEqual(len(genome),1400)
         jobs = []
-        for lane, offset in enumerate((400,1200)):
+        for lane, offset in enumerate((400,800)):
             paths = (self.work/f'часть {lane} R1.fq.gz', self.work/f'часть {lane} R2.fq.gz')
             reverse = genome[offset+180:offset+260].translate(str.maketrans('ACGT','TGCA'))[::-1]
             for mate, (path, read) in enumerate(zip(paths, (genome[offset:offset+80],reverse)),1):

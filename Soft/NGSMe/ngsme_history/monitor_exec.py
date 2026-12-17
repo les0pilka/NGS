@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import signal
+import stat
 import subprocess
 import sys
 
@@ -22,10 +23,23 @@ def append_mode(fd):
     except (OSError,ValueError,StopIteration): return False
 
 
+def project_lock_fds():
+    """Keep the Bash project lock in the worker even if this wrapper dies."""
+    value = os.environ.pop('NGSME_PROJECT_LOCK_FD', None)
+    if value is not None:
+        try:
+            fd = int(value)
+            if fd > 2 and stat.S_ISDIR(os.fstat(fd).st_mode):
+                return (fd,)
+        except (OSError, ValueError, OverflowError):
+            pass
+    return ()
+
+
 def main(argv):
     source,*args=argv
     start=clock()
-    proc=subprocess.Popen(args)
+    proc=subprocess.Popen(args,pass_fds=project_lock_fds())
     key=process_key(proc.pid)
     def forward(sig,_):
         try: os.kill(proc.pid,sig)

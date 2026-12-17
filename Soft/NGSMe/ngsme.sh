@@ -9,8 +9,8 @@ fi
 set -o pipefail
 umask 077
 
-VERSION=0.6.5-post1
-MAPME_VERSION=0.2.10
+VERSION=0.6.9
+MAPME_VERSION=0.2.18
 # Resolve the real entry file once, including PATH and symlink invocation.
 NGSME_ENTRY=${BASH_SOURCE[0]}
 [[ -f $NGSME_ENTRY ]] || NGSME_ENTRY=$(type -P -- "$NGSME_ENTRY")
@@ -54,7 +54,23 @@ FASTQC_REPORTS=()
 FASTQC_INPUTS=()
 ANALYZER_PYTHON= ANALYZER_PREFIX=
 LAST_TRIM_OUTPUT= LAST_TRIM_REPORTS= LAST_TRIM_STAGE=
-ANALYZER_PROBE='import sys, importlib.metadata as m, fastqc_analyzer as a; import fastqc_analyzer.quality, fastqc_analyzer.explain, ngsme_history.bridge, ngsme_history.mapping, ngsme_history.seqmap_mapq, ngsme_history.seqmap_indel, ngsme_history.calling, ngsme_history.genome_cycle, ngsme_history.pdf_report, ngsme_history.course_docx, docx, reportlab; assert sys.version_info >= (3,9); assert m.version("fastqc-analyzer") == "0.1.0"; assert a.__build__ == "ngsme-0.6.5-post1"'
+# A rebuilt wheel can keep both the NGSMe and MapMe version numbers.
+ANALYZER_PROBE='import sys, importlib.metadata as m, fastqc_analyzer as a
+import fastqc_analyzer.quality, fastqc_analyzer.explain, ngsme_history.bridge, ngsme_history.mapping
+import ngsme_history.seqmap_mapq, ngsme_history.seqmap_indel, ngsme_history.calling, ngsme_history.genome_cycle
+import ngsme_history.pdf_report, ngsme_history.course_docx, ngsme_history.mapme_adapter, docx, reportlab
+version, mapper = sys.argv[1:]
+if (sys.version_info < (3,9) or m.version("fastqc-analyzer") != "0.1.0"
+        or a.__build__ != "ngsme-" + version or ngsme_history.NGSME_VERSION != version):
+    sys.exit(f"Требуется Python 3.9+ и wheel анализатора для NGSMe {version}.")
+installed = ngsme_history.mapme_adapter.VERSION
+if installed != mapper:
+    sys.exit(f"В wheel NGSMe {version} найден адаптер MapMe {installed}. Требуется MapMe {mapper}.")
+import ngsme_history.resource_manager
+import ngsme_history.resume, ngsme_history.qc_resume
+for name in ("memory_decision", "java_policy"):
+    if not callable(getattr(ngsme_history.resource_manager, name, None)):
+        sys.exit(f"В wheel NGSMe {version} отсутствует функция resource_manager.{name}.")'
 HISTORY_CONTEXT=
 
 stop_spinner() {
@@ -81,8 +97,7 @@ release_resources() {
         LOCK_HELD=0
     fi
     if (( PROJECT_LOCK_HELD )); then
-        rmdir -- "$PROJECT_LOCK" 2>/dev/null || :
-        PROJECT_LOCK_HELD=0
+        project_lock_release
     fi
 }
 
@@ -290,7 +305,9 @@ progress() {
 spinner() {
     local label=$1 frame=0 elapsed start=$SECONDS
     local frames=('|' '/' '-' '\')
-    while :; do
+    # This disposable renderer must not keep a project locked after a crash.
+    if (( PROJECT_LOCK_HELD )); then exec {PROJECT_LOCK_FD}<&-; fi
+    while kill -0 "$$" 2>/dev/null; do
         elapsed=$((SECONDS - start))
         progress "[${frames[frame % 4]}] $label (${elapsed} с)"
         frame=$((frame + 1))
@@ -455,7 +472,7 @@ check_tool() {
             # This package uses only Python's standard library. Its own absolute
             # interpreter and -I are sufficient, without conda activation hooks.
             analyzer_step "${NGSME_ANALYZER_PROBE_TIMEOUT:-60}" "Python и импорт анализатора: $prefix" \
-                "$prefix/bin/python" -I -c "$ANALYZER_PROBE" ;;
+                "$prefix/bin/python" -I -c "$ANALYZER_PROBE" "$VERSION" "$MAPME_VERSION" ;;
         *) return 1 ;;
     esac
 }
@@ -1085,12 +1102,7 @@ start_project_operation() {
     check_current_project || return 1
     LOG_FILE=
     MESSAGE=
-    PROJECT_LOCK="$CURRENT_PROJECT/.ngsme.lock"
-    if ! mkdir -- "$PROJECT_LOCK" 2>/dev/null; then
-        MESSAGE='Проект занят другой операцией или осталась блокировка .ngsme.lock.'
-        return 1
-    fi
-    PROJECT_LOCK_HELD=1
+    project_lock_acquire || return 1
     if ! ensure_project_dir logs || ! init_app_home; then
         MESSAGE='Не удалось подготовить каталоги для работы.'
         return 1
@@ -1103,11 +1115,19 @@ start_project_operation() {
     if find_analyzer_python; then
         HISTORY_CONTEXT="$CURRENT_PROJECT/logs/.history-session-$(date '+%Y%m%d-%H%M%S')-$$.json"
         local -a session_args=()
-        [[ $action != full-cycle ]] || session_args=(--plan "$CYCLE_DRAFT")
+        if [[ $action == full-cycle ]]; then
+            session_args=(--plan "$CYCLE_DRAFT")
+            [[ -z ${2:-} ]] || session_args+=(--resume-id "$2")
+        fi
         [[ $action != variant-calling ]] || session_args=(--operation variant-calling)
         [[ $action != quality ]] || session_args=(--operation quality)
         if ! history_bridge session --project "$CURRENT_PROJECT" "${session_args[@]}" >> "$LOG_FILE" 2>&1; then
             MESSAGE='Не удалось открыть историю проекта. Зависимые действия остановлены; см. журнал.'
+            if [[ $action == full-cycle && -n ${2:-} ]]; then
+                local reason
+                reason=$(tail -n 1 -- "$LOG_FILE")
+                MESSAGE="Не удалось продолжить полный цикл. ${reason:-Подробности в журнале $LOG_FILE.}"
+            fi
             HISTORY_CONTEXT=
             return 1
         fi
@@ -1520,18 +1540,20 @@ find_analyzer_python() {
     ANALYZER_PYTHON= ANALYZER_PREFIX=
     if [[ -n ${NGSME_ANALYZER_PYTHON:-} ]]; then
         if [[ -x $NGSME_ANALYZER_PYTHON ]] && analyzer_step "${NGSME_ANALYZER_PROBE_TIMEOUT:-60}" \
-            'Явно заданный Python анализатора' "$NGSME_ANALYZER_PYTHON" -I -c "$ANALYZER_PROBE" >> "$LOG_FILE" 2>&1; then
+            'Явно заданный Python анализатора' "$NGSME_ANALYZER_PYTHON" -I -c "$ANALYZER_PROBE" "$VERSION" "$MAPME_VERSION" >> "$LOG_FILE" 2>&1; then
             ANALYZER_PYTHON=$NGSME_ANALYZER_PYTHON
             return 0
         fi
     else
-        if init_app_home && find_conda && find_tool 4 >> "$LOG_FILE" 2>&1; then
+        # The isolated analyzer can list interrupted runs even if the shell
+        # no longer knows the path of the Conda saved in the original plan.
+        if init_app_home && find_tool 4 >> "$LOG_FILE" 2>&1; then
             ANALYZER_PREFIX=${PREFIXES[4]}
             ANALYZER_PYTHON="$ANALYZER_PREFIX/bin/python"
             return 0
         fi
     fi
-    MESSAGE="Для анализатора нужен Python 3.9+ и сборка $VERSION. Выполните «Установка софта»."
+    MESSAGE="Для анализатора нужен Python 3.9+ и сборка $VERSION с адаптером MapMe $MAPME_VERSION. Выполните «Установка софта»."
     return 1
 }
 
@@ -2272,6 +2294,7 @@ trimming_menu() {
     done
 }
 
+source "$NGSME_ROOT/lib/project_lock.sh"
 source "$NGSME_ROOT/lib/full_cycle.sh"
 source "$NGSME_ROOT/lib/mapping.sh"
 source "$NGSME_ROOT/lib/variant_calling.sh"
@@ -2291,20 +2314,44 @@ main() {
     fi
     if [[ ${1:-} == --full-cycle ]]; then
         shift
-        local project_name= config= CYCLE_PDF_MODE= CYCLE_PDF_STYLE=
+        local project_name= config= resume_id= mode= CYCLE_PDF_MODE= CYCLE_PDF_STYLE=
         while (( $# )); do
+            case "$1" in
+                --config|--resume|--list-resumable)
+                    [[ -z $mode ]] || { printf 'Укажите только один из параметров --config, --resume или --list-resumable.\n' >&2; return 2; }
+                    mode=$1
+                    if [[ $mode == --list-resumable ]]; then shift; continue; fi ;;
+            esac
             (( $# >= 2 )) || { printf 'После %s нужно значение.\n' "$1" >&2; return 2; }
+            [[ -n $2 && $2 != --* ]] || { printf 'После %s нужно значение.\n' "$1" >&2; return 2; }
             case "$1" in
                 --project) project_name=$2 ;;
                 --config) config=$2 ;;
+                --resume) resume_id=$2 ;;
                 --report) case "$2" in brief|full|both) CYCLE_PDF_MODE=$2 ;; *) printf 'Режим отчёта: brief, full или both.\n' >&2; return 2 ;; esac ;;
                 --report-style) CYCLE_PDF_STYLE=$2 ;;
                 *) printf 'Неизвестный аргумент: %s\n' "$1" >&2; return 2 ;;
             esac
             shift 2
         done
-        valid_project_name "$project_name" && [[ -n $config ]] || { printf 'Нужны --project ИМЯ --config JSON.\n' >&2; return 2; }
+        valid_project_name "$project_name" && [[ -n $mode ]] || {
+            printf 'Нужны --project ИМЯ и один из параметров --config JSON, --resume RUN_ID, --resume latest или --list-resumable.\n' >&2
+            return 2
+        }
         CURRENT_PROJECT="$PROJECTS_ROOT/$project_name"
+        if [[ $mode == --list-resumable ]]; then
+            [[ -z $CYCLE_PDF_MODE && -z $CYCLE_PDF_STYLE ]] || { printf 'При просмотре попыток отчёт не создаётся.\n' >&2; return 2; }
+            genome_resume_list
+            return $?
+        fi
+        if [[ -n $CYCLE_PDF_STYLE ]]; then
+            [[ -n $CYCLE_PDF_MODE && -f $CYCLE_PDF_STYLE ]] || { printf 'Для --report-style нужны --report и существующий JSON.\n' >&2; return 2; }
+            CYCLE_PDF_STYLE=$(realpath -- "$CYCLE_PDF_STYLE") || return 2
+        fi
+        if [[ $mode == --resume ]]; then
+            genome_from_config '' 0 "$resume_id"
+            return $?
+        fi
         [[ $config == /* ]] || config="$INVOCATION_DIR/$config"
         [[ -f $config ]] || { printf 'Нет файла настроек: %s\n' "$config" >&2; return 2; }
         local schema_python
@@ -2312,10 +2359,6 @@ main() {
         [[ -n $schema_python ]] || { init_app_home && find_conda || return 2; schema_python="$(dirname -- "$CONDA_BIN")/python"; }
         local schema
         schema=$("$schema_python" -c 'import json,sys; print(json.load(open(sys.argv[1],encoding="utf-8")).get("schema_version",""))' "$config") || return 2
-        if [[ -n $CYCLE_PDF_STYLE ]]; then
-            [[ -n $CYCLE_PDF_MODE && -f $CYCLE_PDF_STYLE ]] || { printf 'Для --report-style нужны --report и существующий JSON.\n' >&2; return 2; }
-            CYCLE_PDF_STYLE=$(realpath -- "$CYCLE_PDF_STYLE") || return 2
-        fi
         if [[ $schema == 2.0.0 ]]; then genome_from_config "$config"; return $?; fi
         [[ -z $CYCLE_PDF_MODE ]] || { printf 'Автоматический PDF поддерживается для полного цикла 2.0.0.\n' >&2; return 2; }
         full_cycle_from_config "$config"

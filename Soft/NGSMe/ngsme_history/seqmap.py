@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import sqlite3
 
+from . import resource_manager
 from .io import atomic, digest, encoded, read_json
 from .validation import HistoryError, require
 
@@ -36,42 +37,11 @@ def native_boundary_match(target, sequence, distance, strand, position, referenc
 
 
 def memory_available_bytes():
-    """Read Linux's estimate, respecting finite cgroup v2 ancestor limits too."""
-    values = dict(line.split(':',1) for line in Path('/proc/meminfo').read_text().splitlines())
-    available = int(values['MemAvailable'].split()[0]) * 1024
-    evidence = {'mem_available_bytes': available, 'cgroup_limits': []}
-    for line in Path('/proc/self/cgroup').read_text().splitlines():
-        if not line.startswith('0::'): continue
-        relative = Path(line[3:].lstrip('/'))
-        require('..' not in relative.parts, 'Не удалось безопасно определить cgroup памяти')
-        root = Path('/sys/fs/cgroup'); current = root / relative
-        while current == root or root in current.parents:
-            try:
-                maximum = (current/'memory.max').read_text().strip()
-                used = int((current/'memory.current').read_text())
-                if maximum != 'max':
-                    remaining = max(0,int(maximum)-used)
-                    evidence['cgroup_limits'].append({'path':str(current),'limit_bytes':int(maximum),'used_bytes':used})
-                    available = min(available,remaining)
-            except FileNotFoundError: pass
-            if current == root:break
-            current = current.parent
-    evidence['effective_available_bytes'] = available
-    return available,evidence
+    return resource_manager.memory_available_bytes()
 
 
 def memory_budget(workers, requested=None):
-    available,evidence = memory_available_bytes()
-    reserve = max(1024*MIB,available//4)
-    share = max(0,available-reserve)//workers//MIB
-    require(share >= 64, 'Недостаточно доступной RAM для SeqMap с резервом; уменьшите число процессов')
-    require(requested is None or (type(requested) is int and 64 <= requested <= share),
-            f'Бюджет SeqMap превышает доступную долю RAM: максимум {share} МиБ на процесс')
-    return {'policy':'Linux available RAM minus max(1 GiB,25%), divided among workers',
-            'source':evidence,'workers':workers,'reserved_bytes':reserve,
-            'requested_per_process_mib':requested,'per_process_mib':share if requested is None else requested,
-            'hard_limit':False,
-            'meaning':'SeqMap /available_memory estimate; disables allocation-based detection, not an OS memory limit'}
+    return resource_manager.seqmap_batch_budget(workers, requested, *memory_available_bytes())
 
 
 def log_tail(path):

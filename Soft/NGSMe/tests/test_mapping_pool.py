@@ -17,9 +17,15 @@ from ngsme_history.io import read_json
 class PoolTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.d=Path(self.tmp.name)
+        (self.d/'inputs').mkdir()
+        (self.d/'inputs/reference.fa').write_text('>test\nACGT\n')
+        capacity = patch.multiple(batch.rm, cpu_limit=lambda: 4,
+                                  snapshot=lambda: {'effective_available_bytes': 4096*batch.rm.MIB})
+        capacity.start()
+        self.addCleanup(capacity.stop)
         (self.d/'logs').mkdir();self.conda=self.d/'conda'
         self.conda.write_text('#!/bin/sh\nshift 4\nexec "$@"\n');self.conda.chmod(0o755)
-        self.plan=dict(schema_version='2.0.0',directory=str(self.d),settings=dict(tool='minimap2',parallel_jobs=2,options={},sample_id='common'),
+        self.plan=dict(schema_version='2.0.0',directory=str(self.d),settings=dict(tool='minimap2',threads=2,sort_memory_mb=256,parallel_jobs=2,options={},sample_id='common'),
             jobs=[dict(id=f'J{i:04d}',sample_id='common',label=str(i),directory=f'jobs/J{i:04d}',
                        settings={'r1':str(self.d/f'lane{i}_R1.fastq.gz'),'r2':str(self.d/f'lane{i}_R2.fastq.gz')}) for i in range(1,5)])
         for j in self.plan['jobs']:(self.d/j['directory']/'logs').mkdir(parents=True)

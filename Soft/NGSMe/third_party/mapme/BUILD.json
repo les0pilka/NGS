@@ -1,0 +1,19 @@
+{
+  "name": "mapme",
+  "version": "0.2.18",
+  "status": "release",
+  "source_commit": "651726b1d7b7b99f36868ee81edf111b4b340a3f",
+  "source_directory": "MapMe",
+  "cargo_lock_sha256": "aba48d3e552152873aa0606d01279208c770c65daee8e0f1913a5f260e4954a1",
+  "target": "linux-x86_64",
+  "accelerator": "cpu",
+  "command": "cargo build --offline --release --locked --no-default-features",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "checks_sha256": "42a86f1822dbc5daf82e9f3e5bb322feaf041e8e70d402c20c228a5ea486da29",
+  "elf_sha256": "25975782daad7c7771be6ca2f82f9379641f61fdfadd1a088c109746fc14f047",
+  "separate_rebuild_identical": true,
+  "source_sha256": "3b22feb7585a28d4ee4db7c2d9a0814d55337f8560ce1b89daad5073b848f0f7",
+  "model_sha256": "6e7921e8646aa16c52fc8694e6b85724757656fbe7f88d48d0b0a311adaac6b0",
+  "schema_sha256": "d7ac3f1626cb9f5b6ed935e6835e8e3f9f51fcbd8b7ef713980ce98fcc6e75a2",
+  "registry_dependencies": 89
+}

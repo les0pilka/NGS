@@ -408,6 +408,12 @@ def abort(path,reason,cancelled=False):
             log=Path(current_task['directory'])/'execution.log'
             if log.is_file(): outputs=[artifact(h.root,log,producer=sid,kind='execution.log')]
             execution=current_task['execution']; execution.update(finished_at=now(),exit_code=130 if cancelled else 1,log_artifact_ids=[a['artifact_id'] for a in outputs])
+        if start['payload']['step_key']=='reads.mapping_and_incremental_merge' and c.get('genome_root'):
+            directory=Path(c['genome_root'])/'mapping'
+            for name in ('resource-plan.pre-index.json','resource-plan.json'):
+                report=directory/name
+                if report.is_file() and not report.is_symlink() and not directory.is_symlink():
+                    outputs.append(artifact(h.root,report,producer=sid,kind='cycle.output'))
         bridge.emit(h,c,'step.finished',{'status':'cancelled' if cancelled else 'failed','reason':reason,'execution':execution,'duration_seconds':None,
             'output_artifacts':outputs,'result':None,'error':None if cancelled else {'code':'CYCLE_STOP','message':reason,'details':{}},'extensions':{}},sid)
         c['branch_id']=previous

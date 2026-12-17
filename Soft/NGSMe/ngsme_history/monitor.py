@@ -4,7 +4,8 @@ from pathlib import Path
 import shutil
 import tempfile
 
-from . import bridge
+from . import bridge, resource_manager
+from .io import atomic, encoded
 from .monitor_sample import collect
 from .monitor_summary import summarize
 from .quality_run import link_or_copy
@@ -20,6 +21,10 @@ def finish(context,folder):
     summary=summarize(folder,h.root)
     require(summary['run_id']==rid and not summary['owner_lost'],'Монитор потерял основной процесс')
     files=['summary.json','commands.json','processes.jsonl','files.jsonl','samples.jsonl','disk.jsonl','events.jsonl']
+    measured = resource_manager.observation(run/'mapping', summary)
+    if measured:
+        atomic(folder/'resource-observation.json', encoded(measured, True))
+        files.append('resource-observation.json')
     target=folder
     results=c.get('genome_results')
     if results:

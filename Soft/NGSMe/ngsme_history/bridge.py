@@ -11,6 +11,7 @@ import shutil
 import sys
 from pathlib import Path
 
+from . import NGSME_VERSION
 from .io import atomic, digest, encoded, local_path, read_json
 from .validation import HistoryError, require
 from .writer import History, artifact, now, uid
@@ -32,7 +33,7 @@ def save(path, c):
 
 def emit(h, c, kind, payload, step=None, branch=None):
     recorded=h.emit(kind, payload, run_id=c['run_id'], branch_id=branch or c['branch_id'], step_id=step,
-                    actor={'name': 'NGSMe', 'version': '0.6.5-post1'})
+                    actor={'name': 'NGSMe', 'version': NGSME_VERSION})
     if kind in ('step.started','step.finished','decision.recorded') and os.environ.get('NGSME_MONITOR_DIR'):
         from .monitor_events import history
         history(c,kind,payload,step)
@@ -90,13 +91,17 @@ def outputs(tool, args):
     return sorted(set(paths), key=str)
 
 
-def session(project, path, plan_path=None, operation=None):
+def session(project, path, plan_path=None, operation=None, resume_id=None):
     plan=read_json(plan_path) if plan_path else None
     genome=bool(plan and plan.get('route_version')=='reads_to_variants.v2')
     if genome:
         from .genome_plan import validate_mapper_version
         validate_mapper_version(plan)
     h = History(project)
+    if resume_id or (plan and plan.get('resume_from')):
+        require(genome, 'Продолжение доступно только в полном цикле')
+        from .resume import validate_start
+        validate_start(h, plan, resume_id)
     h.init(settings={'history_introduced': '0.4.4', 'prior_operations': 'Not reconstructed; native files retained.'})
     c = {'project': str(h.root), 'run_id': uid(), 'branch_id': uid(), 'main_branch_id': None, 'sample_id': uid(),
          'dataset_id': None, 'analysis_event_id': None, 'analysis_step_id': None, 'current_step': None}
@@ -115,7 +120,8 @@ def session(project, path, plan_path=None, operation=None):
             c['sample_id']=plan['metadata'].get('sample_id') or c['sample_id']
     h.emit('run.started', {'mode': 'full_cycle' if plan else 'manual', 'profile': 'conservative' if genome else plan['profile'] if plan else 'unspecified',
                           'education_policy': 'off' if genome else plan['education']['policy'] if plan else 'suggest_only',
-                          'settings': {'plan_id':plan['plan_id'],'plan_sha256':digest(plan_path),'route_version':plan['route_version']} if plan else
+                          'settings': {'plan_id':plan['plan_id'],'plan_sha256':digest(plan_path),'route_version':plan['route_version'],
+                                       **({'resume_from':resume_id, 'cycle_id':plan['cycle_id']} if resume_id else {})} if plan else
                           {'operation':operation,'sample_identity': 'not inferred from filename', 'hash_policy': 'reports/config/figures required; reads unverified'}}, run_id=c['run_id'])
     emit(h, c, 'branch.created', {'name': 'Основная', 'kind': 'main', 'parent_branch_id': None,
                                 'baseline_dataset_id': None, 'proposal_id': None, 'hypothesis': None})
@@ -408,7 +414,8 @@ def close(path):
     status=('partial' if unfinished or failed else c.get('run_status','succeeded'))
     if c.get('variant_calling') and not unfinished and failed: status='failed'
     if c.get('operation') in ('quality','pdf-report') and failed: status='failed'
-    if c.get('genome') and (unfinished or failed or c.get('run_status')!='succeeded' or not c.get('genome_call')): status='failed'
+    if c.get('genome') and (unfinished or failed or c.get('run_status')!='succeeded' or
+                            not c.get('genome_call') or not c.get('genome_results')): status='failed'
     if c.get('run_status')=='cancelled': status='cancelled'
     c['run_status']=status
     save(path,c)
@@ -417,6 +424,8 @@ def close(path):
                  'final_dataset_id':c.get('final_dataset_id'),'selected_artifact_ids':c.get('selected_artifact_ids',[]),
                  'unfinished_step_ids':unfinished,'education_promoted':False}
         if c.get('genome'):
+            if c.get('resume_from'):
+                summary.update(resume_from=c['resume_from'], cycle_id=c['cycle_id'])
             summary.update(route_version='reads_to_variants.v2',bam=c.get('genome_bam'),mapping_bam=c.get('initial_mapping_bam'),calling_directory=c.get('genome_call'))
             if c.get('genome_results'):
                 results=Path(c['genome_results'])
@@ -448,6 +457,7 @@ def main(argv=None):
     p.add_argument('--sample-id')
     p.add_argument('--metadata', type=Path)
     p.add_argument('--plan', type=Path)
+    p.add_argument('--resume-id')
     p.add_argument('--operation', choices=('variant-calling','quality','pdf-report'))
     p.add_argument('--proposal-id')
     p.add_argument('--field', choices=('sample_id', 'dataset_id', 'branch_id', 'main_branch_id', 'run_id', 'analysis_step_id', 'analysis_event_id', 'last_tool_step'))
@@ -456,7 +466,7 @@ def main(argv=None):
     a = p.parse_args(argv[:split])
     args = argv[split+1:]
     try:
-        if a.command == 'session': result = session(a.project, a.context, a.plan, a.operation)
+        if a.command == 'session': result = session(a.project, a.context, a.plan, a.operation, a.resume_id)
         elif a.command == 'get':
             print(context(a.context)[0][a.field])
             return 0

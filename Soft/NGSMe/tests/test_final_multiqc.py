@@ -82,11 +82,18 @@ class FinalMultiQCTests(unittest.TestCase):
         hist[0],hist[13],hist[22],hist[34] = 11,12,24,3
         summary.update(config={'mapme_version':mapme_adapter.VERSION}, mapq_policy='calibrated',mapq_calibrated=True,
                        mapq=dict(policy='calibrated', histogram=hist, mapped=43,unmapped=7,
-                                 model_id='calibration',model_sha256=mapme_adapter.MODEL_SHA256))
-        path.write_text(json.dumps(summary))
-        row = mapme_table(jobs)['data']['lane/read_R1.fq.gz']
-        self.assertEqual((row['mapped_mapq0'], row['mapped_ge20'], row['mapped_ge30']), (4,27,3))
-        self.assertEqual((row['model_id'],row['version']), ('calibration',mapme_adapter.VERSION))
+                                 model_id=mapme_adapter.MODEL_ID, model_sha256=mapme_adapter.MODEL_SHA256,
+                                 reference_binding={'kind':'exact_fasta_sha256','sha256':mapme_adapter.REFERENCE_SHA256},
+                                 reference_identity={'sha256':mapme_adapter.REFERENCE_SHA256}))
+        self.assertFalse((jobs[0][2]/mapme_adapter.BAM).exists())
+        for version in ('0.2.12', '0.2.15', '0.2.16', '0.2.17', mapme_adapter.VERSION):
+            with self.subTest(version=version):
+                summary['config']['mapme_version'] = version
+                path.write_text(json.dumps(summary))
+                row = mapme_table(jobs)['data']['lane/read_R1.fq.gz']
+                self.assertEqual((row['mapped_mapq0'], row['mapped_ge20'], row['mapped_ge30']), (4,27,3))
+                self.assertEqual((row['model_id'],row['version']), (mapme_adapter.MODEL_ID,version))
+                self.assertEqual(row['reference_sha256'],mapme_adapter.REFERENCE_SHA256)
 
     @unittest.skipUnless(os.environ.get('NGSME_TEST_MULTIQC_PREFIX') and os.environ.get('NGSME_TEST_CONDA'),
                          'set NGSME_TEST_MULTIQC_PREFIX and NGSME_TEST_CONDA for installed MultiQC')

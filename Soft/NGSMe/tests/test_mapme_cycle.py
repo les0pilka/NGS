@@ -27,6 +27,14 @@ class MapMeCycleTests(unittest.TestCase):
         ref = ''.join(rng.choices('ACGT', k=2000))
         self.ref = self.project / 'общий референс.fa'
         self.ref.write_text('>chr1\n' + ref + '\n')
+        self.write_lanes(ref)
+        self.config = dict(schema_version='2.0.0', mapper='mapme', caller='freebayes', trimmer='cutadapt',
+                           reference=str(self.ref), sample_id='SAMPLE', save_space=True,
+                           read_libraries={'J0001':'U0a', 'J0002':'U0b'},
+                           resources={'cpu':3, 'memory_mb':2048})
+
+    def write_lanes(self, ref):
+        raw = self.project/'FastQ'
         for lane in range(2):
             for side in (1, 2):
                 with gzip.open(raw / f'Линия {lane}_R{side}.fq.gz', 'wt') as out:
@@ -39,10 +47,6 @@ class MapMeCycleTests(unittest.TestCase):
                         if i == 2:
                             read = 'N' * length
                         out.write(f'@q{lane}{i}/{side}\n{read}\n+\n' + 'I'*length + '\n')
-        self.config = dict(schema_version='2.0.0', mapper='mapme', caller='freebayes', trimmer='cutadapt',
-                           reference=str(self.ref), sample_id='SAMPLE', save_space=True,
-                           read_libraries={'J0001':'U0a', 'J0002':'U0b'},
-                           resources={'cpu':3, 'memory_mb':2048})
 
     def prepare(self, tools=None, conda='conda', **changes):
         path = self.project/'config.json'
@@ -52,11 +56,17 @@ class MapMeCycleTests(unittest.TestCase):
             return genome_plan.prepare(path, self.project, tools or {'samtools':{'executable':'samtools'}}, conda)
 
     def test_plan_preserves_resources_and_mapq(self):
+        patcher = patch.object(mapme_adapter, 'REFERENCE_SHA256', genome_plan.digest(self.ref))
+        patcher.start()
+        self.addCleanup(patcher.stop)
         plan = self.prepare()
         p = plan['resources']
         self.assertEqual((p['parallel_jobs'],p['mapper_threads']), (1,2))
         self.assertEqual(p['mapme_memory_mb'] + p['merge_reserve_mb'] + p['system_reserve_mb'], 2048)
-        self.assertEqual(genome_plan.schedule('mapme',2,2000,{},1,1024)['mapme_memory_mb'],640)
+        small = genome_plan.schedule('mapme',2,2000,{},1,1024)
+        self.assertEqual((small['system_reserve_mb'], small['mapme_memory_mb']), (512, 384))
+        self.assertEqual(small['memory_level'], 'green')
+        self.assertIsNone(small['memory_warning'])
         self.assertEqual(plan['bqsr'], 'skip')
         self.assertEqual(plan['mapq_warning'], mapme_adapter.WARNING)
         self.assertIn('VCF', plan['bqsr_skip_reason'])
@@ -82,19 +92,36 @@ class MapMeCycleTests(unittest.TestCase):
         self.assertEqual(genome_plan.bqsr_mode(self.config,self.project),'required')
         self.assertEqual(genome_plan.bqsr_mode(dict(self.config,bqsr='skip'),self.project),'skip')
 
+    def test_preflight_rejects_other_reference_before_qc_or_index(self):
+        with self.assertRaises(HistoryError) as error:
+            self.prepare()
+        self.assertIn('GRCh38', str(error.exception))
+        self.assertFalse((self.project/'runs').exists())
+
+    def test_index_reference_mismatch_is_rejected(self):
+        idx = self.project/'ранее собранный индекс'
+        idx.mkdir()
+        (idx/'COMPLETE').write_text('x')
+        (idx/'metadata.json').write_text(json.dumps({'reference_sha256':'0'*64}))
+        with patch.object(mapme_adapter, 'REFERENCE_SHA256', genome_plan.digest(self.ref)):
+            with self.assertRaisesRegex(HistoryError, 'другому референсу'):
+                self.prepare(mapme_index=str(idx))
+
     def test_old_frozen_plan_fails_before_history_or_mapping(self):
-        plan = dict(mapper='mapme', route_version=genome_plan.ROUTE,
-                    tools={'mapme':{'version':'mapme 0.2.9'}})
         path = self.project/'old-plan.json'
-        path.write_text(json.dumps(plan))
         context = self.project/'context.json'
-        with self.assertRaisesRegex(HistoryError, 'новый план'):
-            bridge.session(self.project, context, path)
-        self.assertFalse((self.project/'project_history.jsonl').exists())
-        with patch.object(bridge, 'context', return_value=({'genome_plan':str(path),'genome_root':str(self.project)},None)):
-            with self.assertRaisesRegex(HistoryError, 'новый план'):
-                genome_cycle.finish(context)
-        self.assertFalse(context.exists())
+        for banner in ('mapme 0.2.10','mapme 0.2.12','mapme 0.2.15','mapme 0.2.16','mapme 0.2.17',None):
+            with self.subTest(banner=banner):
+                plan = dict(mapper='mapme', route_version=genome_plan.ROUTE, tools={'mapme':{'version':banner}})
+                path.write_text(json.dumps(plan))
+                with self.assertRaisesRegex(HistoryError, 'новый план'):
+                    bridge.session(self.project, context, path)
+                self.assertFalse((self.project/'project_history.jsonl').exists())
+                ctx = {'genome_plan':str(path),'genome_root':str(self.project)}
+                with patch.object(bridge, 'context', return_value=(ctx,None)):
+                    with self.assertRaisesRegex(HistoryError, 'новый план'):
+                        genome_cycle.finish(context)
+                self.assertFalse(context.exists())
 
     @unittest.skipUnless(os.name == 'posix', 'Requires native Linux tools')
     def test_native_two_lanes(self):
@@ -103,10 +130,21 @@ class MapMeCycleTests(unittest.TestCase):
             self.skipTest('Add the bundled MapMe, SAMtools and Conda to PATH')
         self.assertEqual('mapme ' + mapme_adapter.VERSION, subprocess.check_output([commands['mapme'],'--version'], text=True).strip())
         sam = Path(commands['samtools'])
+        reference = os.environ.get('NGSME_TEST_MAPME_REFERENCE')
+        index = os.environ.get('NGSME_TEST_MAPME_INDEX')
+        if not (reference and index):
+            self.skipTest('Set NGSME_TEST_MAPME_REFERENCE and NGSME_TEST_MAPME_INDEX for the GRCh38 control')
+        # The private FAI avoids changing a sidecar at the supplied reference.
+        fields = subprocess.check_output([sam,'faidx','--fai-idx',self.project/'test.fai',reference,
+                                          'NC_000001.11:50419134-50420533'],text=True).splitlines()
+        sequence = ''.join(fields[1:])
+        self.assertTrue(len(sequence) == 1400 and set(sequence) <= set('ACGT'))
+        self.write_lanes(sequence)
         prefix = str(sam.parent.parent)
         tools = {'mapme':{'command':commands['mapme'], 'executable':commands['mapme'], 'prefix':prefix},
                  'samtools':{'command':'samtools','executable':str(sam),'prefix':prefix}}
-        plan = self.prepare(tools, commands['conda'])
+        plan = self.prepare(tools, commands['conda'], reference=reference, mapme_index=index,
+                            resources={'cpu':3, 'memory_mb':6144})
         run = MappingRun(self.project/'mapping', plan)
         selections = {j['id']:dict(roles=j['roles'],read_count=6,dataset_id=j['id'],
                               signatures={f:calling.signature(f) for f in j['roles'].values()}) for j in plan['jobs']}
@@ -138,6 +176,7 @@ class MapMeCycleTests(unittest.TestCase):
         self.assertEqual(list(run.root.rglob('*.bam')), [bam])
         self.assertTrue(all(Path(path).is_file() for path in verification['mapme_summaries']))
         journals = [entry for f in run.root.rglob('commands.json') for entry in json.loads(f.read_text())]
-        self.assertEqual(sum(entry['label']=='Mapper index' for entry in journals), 1)
+        self.assertEqual(sum(entry['label']=='MapMe inspect' for entry in journals), 1)
+        self.assertTrue((Path(index)/'COMPLETE').is_file())
         self.assertEqual(sum(entry['label']=='MapMe' for entry in journals), 2)
 

@@ -24,6 +24,7 @@ from types import SimpleNamespace
 from .io import atomic, digest, encoded, locked, read_json
 from .monitor_events import native_argv
 from .seqmap import memory_refusal
+from .resource_manager import memory_available_bytes
 from .seqmap_indel import POLICY as INDEL_POLICY, resolve as resolve_indel
 from .validation import HistoryError, require
 
@@ -628,7 +629,7 @@ def run(a, *, emit_completion=True):
     require(not str(a.reference).lower().endswith('.gz'), 'Нужен полный несжатый FASTA')
     for name in ('seqmap', 'samtools'):
         exe = shutil.which(getattr(a, name)); require(exe, f'Не найден {name}'); setattr(a, name, str(Path(exe).resolve()))
-    available = int(next(x.split()[1] for x in Path('/proc/meminfo').read_text().splitlines() if x.startswith('MemAvailable:')))*1024
+    available, _ = memory_available_bytes()
     require((a.seqmap_memory_mb*a.processes+a.sort_memory_mb+1024)*1024**2 < available, 'Недостаточно RAM с резервом 1 ГиБ')
     d = Path(a.output_dir).resolve(); require(not d.exists(), 'Каталог результата уже существует; укажите новый')
     d.mkdir(parents=True); (d/'inputs').mkdir(); (d/'logs').mkdir(); (d/'temporary').mkdir()

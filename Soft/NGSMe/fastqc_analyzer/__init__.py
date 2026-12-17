@@ -1,7 +1,7 @@
 """Offline FastQC interpretation; the API has no dependency on NGSMe."""
 
 __version__ = "0.1.0"
-__build__ = "ngsme-0.6.5-post1"
+__build__ = "ngsme-0.6.9"
 SCHEMA_VERSION = "1.0.0"
 
 

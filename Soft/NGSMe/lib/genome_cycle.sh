@@ -1,6 +1,68 @@
 # Full-cycle v2. All prompts run before the project lock and the first QC job.
 genome_call() { analyzer_python -m ngsme_history.genome_cycle "$@"; }
 
+genome_resume_list() {
+    local LOG_FILE=/dev/null
+    check_current_project && find_analyzer_python || { printf '%s\n' "${MESSAGE:-Проект недоступен.}" >&2; return 1; }
+    analyzer_python -m ngsme_history.resume list --project "$CURRENT_PROJECT" "$@"
+}
+
+genome_resume_preflight() {
+    local requested=$1 setup=$2
+    LOG_FILE="$setup/preflight.log"
+    find_analyzer_python || return 1
+    CYCLE_DRAFT="$setup/genome-plan.json"
+    analyzer_python -m ngsme_history.resume prepare --project "$CURRENT_PROJECT" \
+        --run-id "$requested" --output "$CYCLE_DRAFT" || return 1
+    # Pin even "latest" to the exact attempt shown in this preview. The
+    # history bridge validates that attempt again under the project lock.
+    CYCLE_RESUME_ID=$(json_get "$CYCLE_DRAFT" resume_from) || return 1
+    if [[ -z $CYCLE_RESUME_ID || $CYCLE_RESUME_ID == latest ||
+          $requested != latest && $CYCLE_RESUME_ID != "$requested" ]]; then
+        MESSAGE='План продолжения не соответствует выбранному запуску.'
+        return 1
+    fi
+    genome_call preview --config "$CYCLE_DRAFT" || return 1
+    printf 'План: %s\n' "$CYCLE_DRAFT"
+}
+
+genome_resume_menu() {
+    local listing number id details choice
+    local -a ids=()
+    init_app_home || return 1
+    listing=$(mktemp -- "$APP_HOME/logs/resume-list-XXXXXX.log") || return 1
+    window_notice 'ПРОДОЛЖИТЬ ПОЛНЫЙ ЦИКЛ' 'Проверка истории проекта…'
+    if ! genome_resume_list > "$listing" 2>&1; then
+        window_notice 'ПРОДОЛЖИТЬ ПОЛНЫЙ ЦИКЛ' "$(tail -n 1 -- "$listing")"
+        pause_screen
+        return 1
+    fi
+    # Keep numbers and IDs from a single snapshot, even if another operation
+    # completes while the user is choosing a run.
+    while read -r number id details; do
+        [[ $number == "$((${#ids[@]}+1))." && -n $id ]] && ids+=("$id")
+    done < "$listing"
+    if (( ! ${#ids[@]} )); then
+        window_notice 'ПРОДОЛЖИТЬ ПОЛНЫЙ ЦИКЛ' "$(< "$listing")"
+        pause_screen
+        return 0
+    fi
+    while :; do
+        if (( FULLSCREEN )); then
+            window_document 'ПРОДОЛЖИТЬ ПОЛНЫЙ ЦИКЛ' "$listing" 'Номер запуска   [0] Назад' '^[0-9]+$' || return 1
+        else
+            cat -- "$listing"
+            read_input 'Номер запуска (0 — назад): ' || return 1
+        fi
+        [[ $INPUT != 0 ]] || return 0
+        if [[ $INPUT =~ ^[1-9][0-9]{0,8}$ ]] && (( INPUT <= ${#ids[@]} )); then
+            choice=${ids[INPUT-1]}
+            genome_from_config '' 1 "$choice"
+            return $?
+        fi
+    done
+}
+
 project_report() {
     local mode=$1 style=${2:-} run=${3:-}
     local -a args=(--project "$CURRENT_PROJECT" --mode "$mode")
@@ -94,6 +156,10 @@ genome_qc_lane() {
     local -x NGSME_MONITOR_PHASE=raw
     local i=$1 baseline status
     CYCLE_RUN_DIR=$(genome_call lane --context "$HISTORY_CONTEXT" --index "$i") || return 1
+    if [[ $CYCLE_RUN_DIR == RESUMED ]]; then
+        printf 'Дорожка %d уже обработана. Используются проверенные результаты предыдущего запуска.\n' "$((i+1))"
+        return 0
+    fi
     baseline="$CYCLE_RUN_DIR/baseline"
     mkdir -p -- "$baseline" || return 1
     cycle_call manifest --context "$HISTORY_CONTEXT" --source --output "$baseline/dataset.json" >> "$LOG_FILE" 2>&1 &&
@@ -113,21 +179,40 @@ genome_execute() {
     local MONITOR_PID=
     local -x NGSME_MONITOR_DIR= NGSME_MONITOR_RUN= NGSME_MONITOR_PHASE=
     local GENOME_ACTIVE=1 CYCLE_ACTIVE=1 CYCLE_RUN_DIR CYCLE_ANALYSIS CYCLE_TOOL NGSME_THREADS NGSME_MEMORY_MB
-    local i count rc=0 root cause=
-    start_project_operation full-cycle || { printf '%s\n' "$MESSAGE" >&2; release_resources; return 1; }
-    root=$(cycle_get genome_root) || return 3
+    local i count=0 rc=0 root cause= plan=$CYCLE_DRAFT CONDA_BIN=$CONDA_BIN PYTHON_BIN=$PYTHON_BIN
+    local -a PREFIXES=("${PREFIXES[@]}")
+    start_project_operation full-cycle "${CYCLE_RESUME_ID:-}" || { printf '%s\n' "$MESSAGE" >&2; release_resources; return 1; }
+    root=$(cycle_get genome_root) || { history_bridge close >> "$LOG_FILE" 2>&1; HISTORY_CONTEXT=; release_resources; return 3; }
     trap cycle_cancel INT TERM
     monitor_start "$root" || { monitor_start_failed; return 3; }
-    CYCLE_TOOL=$(json_get "$CYCLE_DRAFT" trimmer)
-    NGSME_THREADS=$(json_get "$CYCLE_DRAFT" qc.resources.threads)
-    NGSME_MEMORY_MB=$(json_get "$CYCLE_DRAFT" qc.resources.memory_mb)
-    count=$(genome_call length --config "$CYCLE_DRAFT") || rc=3
+    [[ -z ${CYCLE_RESUME_ID:-} ]] || plan="$root/genome-plan.json"
+    CYCLE_TOOL=$(json_get "$plan" trimmer) &&
+        NGSME_THREADS=$(json_get "$plan" qc.resources.threads) &&
+        NGSME_MEMORY_MB=$(json_get "$plan" qc.resources.memory_mb) &&
+        count=$(genome_call length --config "$plan") || rc=3
+    if [[ -n ${CYCLE_RESUME_ID:-} ]] && (( rc == 0 )); then
+        # Ordinary preflight discovers these for new runs. Restore the saved
+        # environment only from the copy accepted under the project lock.
+        PYTHON_BIN=$ANALYZER_PYTHON
+        trimmer_info "$CYCLE_TOOL" &&
+            CONDA_BIN=$(json_get "$plan" conda) &&
+            PREFIXES[1]=$(json_get "$plan" tools.fastqc.prefix) &&
+            PREFIXES[TRIM_TOOL_INDEX]=$(json_get "$plan" "tools.$CYCLE_TOOL.prefix") || rc=3
+    fi
     for ((i=0;i<count && rc==0;i++)); do
-        printf '\nFastQC и подготовка прочтений: %d/%d\n' "$((i+1))" "$count"
+        if [[ -n ${CYCLE_RESUME_ID:-} ]]; then
+            printf '\nПроверка сохранённой подготовки дорожки %d/%d\n' "$((i+1))" "$count"
+        else
+            printf '\nFastQC и подготовка прочтений: %d/%d\n' "$((i+1))" "$count"
+        fi
         genome_qc_lane "$i" || rc=$?
     done
     if (( rc==0 )); then
-        printf '\nКартирование, параллельное объединение BAM и коллинг. Журнал: %s\n' "$LOG_FILE"
+        if [[ -n ${CYCLE_RESUME_ID:-} ]]; then
+            printf '\nПродолжение с проверенных результатов. Журнал: %s\n' "$LOG_FILE"
+        else
+            printf '\nКартирование, параллельное объединение BAM и коллинг. Журнал: %s\n' "$LOG_FILE"
+        fi
         setsid "$ANALYZER_PYTHON" -I -m ngsme_history.monitor_exec orchestrator \
             "$ANALYZER_PYTHON" -I -m ngsme_history.genome_cycle finish --context "$HISTORY_CONTEXT" \
             < /dev/null > >(tee -a "$LOG_FILE") 2>&1 &
@@ -161,15 +246,21 @@ genome_execute() {
 
 genome_from_config() {
     local config=$1 interactive=${2:-0} CYCLE_DRAFT= setup CYCLE_PDF_MODE=${CYCLE_PDF_MODE:-both}
-    local framed=$((interactive && FULLSCREEN)) rc=0 reply
+    local framed=$((interactive && FULLSCREEN)) rc=0 reply prepare=genome_preflight CYCLE_RESUME_ID=
+    local title='ПЛАН ПОЛНОГО ЦИКЛА — выбор отчёта и запуск'
+    if [[ -n ${3:-} ]]; then
+        prepare=genome_resume_preflight
+        config=$3
+        title='ПРОДОЛЖИТЬ ПОЛНЫЙ ЦИКЛ? Выберите отчёт для запуска'
+    fi
     check_current_project && ensure_project_dir logs || return 1
     MESSAGE=
     setup=$(mktemp -d "$CURRENT_PROJECT/logs/genome-setup-XXXXXX") || return 1
     if (( framed )); then
         window_notice 'ПОЛНЫЙ ЦИКЛ — подготовка' 'Проверка программ, исходных файлов и настроек…'
-        genome_preflight "$config" "$setup" > "$setup/preview.txt" 2> "$setup/setup-errors.log" || rc=$?
+        "$prepare" "$config" "$setup" > "$setup/preview.txt" 2> "$setup/setup-errors.log" || rc=$?
     else
-        genome_preflight "$config" "$setup" || rc=$?
+        "$prepare" "$config" "$setup" || rc=$?
     fi
     if (( rc )); then
         if (( framed )); then
@@ -182,10 +273,11 @@ genome_from_config() {
     fi
     if (( interactive )); then
         if (( framed )); then
-            window_document 'ПЛАН ПОЛНОГО ЦИКЛА — выбор отчёта и запуск' "$setup/preview.txt" \
+            window_document "$title" "$setup/preview.txt" \
                 '[1] Оба   [2] Краткий   [3] Полный   [0] Отмена' '^[0123]$' || return 1
             reply=$INPUT
         else
+            [[ -z $CYCLE_RESUME_ID ]] || printf '\nПродолжить полный цикл с запуска %s?\n' "$CYCLE_RESUME_ID"
             printf '\nОтчёт в PDF и DOCX. [1] Краткий и полный   [2] Краткий   [3] Полный   [0] Отмена\n'
             read -r reply || return 1
         fi
@@ -220,11 +312,17 @@ full_cycle_menu() {
     line 12 '[1] Настроить полный цикл для всех исходников в FastQ'
     line 13 '[2] Запустить полный цикл по JSON настроек'
     line 14 '[3] Только подготовка прочтений (включая SRA)'
+    line 15 '[4] Продолжить прерванный полный цикл'
     line "$((HEIGHT-2))" '[0] Назад'
     read_input 'Выбор: ' || return
     action=$INPUT
-    case "$action" in 3) reads_preparation_menu; return ;; 1|2) ;; *) return ;; esac
     MESSAGE=
+    case "$action" in
+        3) reads_preparation_menu; return ;;
+        4) genome_resume_menu; return ;;
+        1|2) ;;
+        *) return ;;
+    esac
     if [[ $action == 1 ]]; then
         ensure_project_dir logs && init_app_home || return 1
         config=$(mktemp "$CURRENT_PROJECT/logs/genome-config-XXXXXX.json") || return 1

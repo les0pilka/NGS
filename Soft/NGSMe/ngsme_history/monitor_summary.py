@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from .io import atomic,encoded
+from .monitor_memory import MemoryWindows
 
 
 def rows(path):
@@ -66,7 +67,6 @@ def summarize(out,project):
     intervals=defaultdict(list)
     for s in [*steps.values(),*tasks.values()]:
         if s['status'] not in ('skipped','blocked'): intervals[group(s)].append((s['t'],s['end_ns']))
-    stages={k:times(v) for k,v in intervals.items()}
     roots={}
     known=json.loads((out/'identities.json').read_bytes())
     choices=defaultdict(list)
@@ -101,8 +101,15 @@ def summarize(out,project):
             if task and c['label']=='SAMtools merge':
                 native_merges.append((ch['start_ns'],ch['end_ns']))
                 native_merge_roots.add(key)
-    if native_merges: stages['mapping.samtools_merge']=times(native_merges)
-    if decision_intervals: stages['processing.decision']=times(decision_intervals)
+    if native_merges: intervals['mapping.samtools_merge']=native_merges
+    if decision_intervals: intervals['processing.decision']=decision_intervals
+    stages={k:times(v) for k,v in intervals.items()}
+    # System availability is observable even if no subprocess survived until the sample.
+    windows=[(begin,end,'run')]
+    windows.extend((a,b,'stage/'+k) for k,spans in intervals.items() for a,b in spans)
+    windows.extend((s['t'],s['end_ns'],'step/'+k) for k,s in steps.items() if s['status'] not in ('skipped','blocked'))
+    windows.extend((d['start_ns'],d['end_ns'],'decision/'+k) for k,d in decisions.items() if 'start_ns' in d)
+    available=MemoryWindows(windows)
     peaks={};sample_count=0;previous=set()
     def peak(key,rss,pss):
         dest=peaks.setdefault(key,dict(peak_rss_bytes=None,peak_pss_bytes=None,samples=0,pss_samples=0))
@@ -111,6 +118,7 @@ def summarize(out,project):
             dest['pss_samples']+=1;dest['peak_pss_bytes']=max(dest['peak_pss_bytes'] or 0,pss)
     for row in rows(out/'samples.jsonl'):
         t=row['t']; sample_count+=1
+        available.observe(row)
         values={v[0]:v for v in row['processes']}
         for key in previous-values.keys():
             if key in known: known[key].setdefault('disappeared_by_ns',t)
@@ -138,7 +146,9 @@ def summarize(out,project):
                 else: agg[1]+=pss
         for k,(rss,pss,complete) in sums.items(): peak(k,rss,pss if complete and row['pss_sample'] else None)
     def memory(key):
-        return peaks.get(key,dict(peak_rss_bytes=None,peak_pss_bytes=None,samples=0,pss_samples=0))
+        result=peaks.get(key,dict(peak_rss_bytes=None,peak_pss_bytes=None,samples=0,pss_samples=0))
+        result.update(available.totals[key])
+        return result
     peak_disk=logical=0
     for row in rows(out/'disk.jsonl'):
         peak_disk=max(peak_disk,row['allocated']);logical=max(logical,row['logical'])

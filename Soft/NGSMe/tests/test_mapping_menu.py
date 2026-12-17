@@ -7,6 +7,8 @@ import sys
 import tempfile
 import unittest
 
+from ngsme_history import mapme_adapter, resource_manager
+
 ROOT=Path(__file__).resolve().parents[1]
 
 
@@ -43,6 +45,92 @@ class MappingMenuTests(unittest.TestCase):
         self.assertIn('автоматически выбран PE',p.stdout)
         self.assertIn('MODE=pe',p.stdout)
         self.assertIn('NEXT=1',p.stdout)
+
+    def test_wrapped_memory_warning_stays_above_jobs_on_each_page(self):
+        warning = resource_manager.memory_decision(18910, 17000)['memory_warning']
+        (self.root/'memory-warning').write_text(warning)
+        (self.root/'jobs.tsv').write_text(''.join(f'pending\t0\tpart {i}\tjob\n' for i in range(1, 5)))
+        result = self.bash('''
+FULLSCREEN=1 WIDTH=58 MAP_UI_LOG_ROW=19 MAP_UI_DIRECTORY="$TEST_ROOT" MAP_UI_PAGE=0
+line() { printf '%s|%s\\n' "$1" "$2"; }
+mapping_draw_jobs 0 1 phase
+MAP_UI_PAGE=1
+mapping_draw_jobs 1 2 phase
+echo '---green---'
+: > "$MAP_UI_DIRECTORY/memory-warning"
+mapping_draw_jobs 2 3 phase
+''')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        yellow, green = result.stdout.split('---green---')
+        lines = yellow.splitlines()
+        warning_rows = [line.partition('|')[2] for line in lines if line.startswith(('14|', '15|'))]
+        self.assertEqual(''.join(warning_rows), warning)
+        self.assertIn('16|[.] part 1', yellow)
+        self.assertIn('16|[.] part 4', yellow)
+        self.assertNotIn('ВНИМАНИЕ!', green)
+        self.assertIn('14|[.] part 1', green)
+
+    def test_plain_console_shows_warning_once_during_the_run(self):
+        warning = resource_manager.memory_decision(8192, 7000)['memory_warning']
+        (self.root/'warning').write_text(warning+'\n')
+        result = self.bash('''
+CURRENT_PROJECT="$TEST_ROOT"
+mapping_ui_launch() {
+    cp -- "$TEST_ROOT/warning" "$MAP_UI_DIRECTORY/memory-warning"
+    printf 'pending\\t0\\tpart 1\\tjob\\n' > "$MAP_UI_DIRECTORY/jobs.tsv"
+    sleep .4
+    printf 'worker completed\\n'
+    cat -- "$TEST_ROOT/warning"
+}
+mapping_run_interactive unused
+''')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.count(warning), 1)
+        self.assertLess(result.stdout.index(warning), result.stdout.index('worker completed'))
+
+    def test_cli_warns_before_work_without_mixing_command_or_worker_streams(self):
+        (self.root/'logs').mkdir()
+        (self.root/'mapping-plan.json').write_text('{"commands":[{}]}')
+        (self.root/'worker.py').write_text('''
+import os, sys
+from pathlib import Path
+from ngsme_history import mapping_batch, resource_manager
+pool = mapping_batch.Pool(Path.cwd(), {'jobs': []}, 'mock')
+resource_manager.snapshot = lambda: {'effective_available_bytes': 8192*resource_manager.MIB}
+policy = dict(resource_manager.memory_decision(8192, 7000), merge_reserve_mb=0, parallel_jobs=1, estimated_job_mb=7000)
+pool.set_policy(policy)
+for lane in ('one', 'two'):
+    with pool.reserve(lane):
+        pass
+os.write(int(os.environ['NGSME_MAPPING_WARNING_FD']), b'work starts\\n')
+print('worker stdout')
+print('worker stderr', file=sys.stderr)
+Path('mapping-report.txt').write_text(policy['memory_warning'] + '\\ncompleted\\n')
+''')
+        result = self.bash('''
+export PYTHONPATH="$PWD"
+start_project_operation() { WORK_DIR="$TEST_ROOT/work"; mkdir "$WORK_DIR"; }
+history_bridge() { :; }
+resolve_project_tool() { :; }
+check_mapping_tool() { printf mock; }
+mapping_executable() { MAP_COMMAND=mock; }
+mapping_call() {
+    case $1 in
+        config) printf minimap2 ;;
+        prepare) printf '%s' "$TEST_ROOT" ;;
+        command) printf '%s\\0' "$TEST_ROOT" mock "$TEST_ROOT/logs/out" "$TEST_ROOT/logs/err" batch "$TEST_PYTHON" worker.py ;;
+    esac
+}
+mapping_from_config unused
+''')
+        warning = resource_manager.memory_decision(8192, 7000)['memory_warning']
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr.splitlines(), [warning, 'work starts'])
+        self.assertNotIn(warning, result.stdout)
+        self.assertIn('completed', result.stdout)
+        self.assertEqual((self.root/'logs/out').read_text(), 'worker stdout\n')
+        self.assertEqual((self.root/'logs/err').read_text(), 'worker stderr\n')
+        self.assertIn(warning, (self.root/'mapping-report.txt').read_text())
 
     def test_can_cancel_read_selection_after_automatic_se(self):
         p=self.bash('mapping_choose_mode seqmap; FASTQ_FILES=("$TEST_READ"); mapping_choose_read SE; printf "RC=%s\\n" "$?"','0\n')
@@ -121,7 +209,7 @@ mapping_menu
         c=json.loads((self.root/'captured.json').read_text())
         self.assertEqual((c['tool'],c['mode'],c['library'],c['platform']),('mapme','pe','dna','illumina'))
         self.assertEqual(c['parallel_jobs'],1)
-        self.assertIn('MapMe 0.2.10',p.stdout)
+        self.assertIn('MapMe '+mapme_adapter.VERSION,p.stdout)
         self.assertIn('CPU, калиброванный MAPQ для каждого конца пары',p.stdout)
 
     def test_reference_catalog_manual_override(self):

@@ -108,13 +108,41 @@ def read_project(project, run_id=None, through=None):
             uri=urlsplit(a['location']['uri'])
             if uri.scheme=='file' and uri.netloc in ('','localhost'):
                 protected.add(Path(url2pathname(uri.path)).resolve())
-    runs = [run_data(project,state,rid,by_run[rid]) for rid,start in state.runs.items()
+    runs = [run_data(project,state,rid,by_run[rid],include_resumed=run_id is not None) for rid,start in state.runs.items()
             if rid==run_id or (run_id is None and start['payload']['settings'].get('operation')!='pdf-report')]
     return dict(project=project,name=next(iter(state.events.values()))['payload']['name'],
                 snapshot=snapshot,runs=runs,protected=protected)
 
 
-def run_data(root, state, rid, events):
+def _resumed_lane(root, state, run, event, branch, artifacts):
+    """A continued run can cite saved measurements without inventing analysis steps."""
+    ext = event['payload']['extensions']
+    for item in artifacts:
+        loc = item['location'].get('path','')
+        lane, phase = lane_phase(loc)
+        if item['kind'] != 'cycle.output' or not lane or lane != ext.get('ngsme.job', lane):
+            continue
+        name = PurePosixPath(loc).name
+        if name not in ('counts.json', 'analysis.json', 'comparison.json', 'resolution.json'):
+            continue
+        value = evidence(root, item, run['warnings'])
+        if value is None:
+            continue
+        origin = dict(lane=lane, branch=branch, resumed_from=ext['ngsme.resumed_from'], restored_by=event['step_id'])
+        if name == 'counts.json':
+            run['counts'].append(dict(origin, phase=phase, data=value))
+        elif name == 'resolution.json':
+            source = state.events.get(value.get('source_analysis_event'), {})
+            run['resolutions'].append(dict(origin, source_step_id=source.get('step_id'), data=value))
+        elif name == 'analysis.json' and value.get('result_type') == 'fastqc.analysis':
+            attempt = value.get('extensions', {}).get('ngsme.attempt_id')
+            run['qc'].append(dict(origin, phase=phase, result=value, dataset=value['context']['dataset_id'],
+                                  step_id=attempt or event['step_id']))
+        elif name == 'comparison.json' and value.get('result_type') == 'qc.comparison':
+            run['comparisons'].append(dict(origin, result=value))
+
+
+def run_data(root, state, rid, events, *, include_resumed=True):
     start = state.runs[rid]
     run = dict(id=rid, start=start['occurred_at'], end=None, status='running', mode=start['payload']['mode'],
                route=start['payload']['settings'].get('route_version',''), samples=[], steps=[], bundles=[],
@@ -160,6 +188,14 @@ def run_data(root, state, rid, events):
             artifacts = [p['artifact']]
         elif kind == 'step.finished':
             artifacts = p['output_artifacts']
+            if p['status'] == 'succeeded' and p.get('extensions', {}).get('ngsme.resumed_from'):
+                # Project history already reports the original measurements. Keep
+                # the real restoration event in steps, without repeating totals.
+                if not include_resumed:
+                    continue
+                if state.steps[event['step_id']]['payload']['step_key'] == 'reads.resume':
+                    _resumed_lane(root, state, run, event, branch_name, artifacts)
+                    continue
             if 'ngsme.results' in p.get('extensions',{}):
                 run['publication']=p['extensions']['ngsme.results']
                 final=next((a for a in artifacts if a['location'].get('path','').endswith('/final.bam')),None)

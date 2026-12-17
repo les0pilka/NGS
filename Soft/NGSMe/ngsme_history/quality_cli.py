@@ -10,8 +10,10 @@ import sys
 from fastqc_analyzer.quality import text_report
 from . import bridge,calling,cycle
 from .io import local_path,read_json
+from .java_runtime import JavaMemoryError
 from .quality_resources import candidates,resources
 from .quality_run import QualityRun,link_or_copy,multiqc_table
+from .resource_manager import ResourceError
 from .validation import HistoryError, require
 from .wizard_window import WizardWindow
 
@@ -134,7 +136,6 @@ def run(args, window=None):
            for key,prefix,exe,version in args.tool}
     folder=local_path(root,'Quality')/c['run_id']
     require(not (root/'Quality').is_symlink(),'Quality должен находиться в проекте')
-    work=QualityRun(args.context,folder,tools,args.conda)
     inputs=[]; outputs=[]
     if name=='multiqc':
         c['sample_id']=None
@@ -158,6 +159,9 @@ def run(args, window=None):
         sites=resources(root,args.invocation,{'known_sites':sites},ref,tools['samtools']['executable'])
     if ask('Запустить выбранную программу? (1 — да, 0 — отмена)','1',notice=notice)!='1': raise calling.Cancelled()
     if window: window.paint('Выполняется '+name+'…', notice=notice, running=True)
+    def notify(message):
+        window.paint('Выполняется '+name+'…', notice=message, running=True)
+    work=QualityRun(args.context,folder,tools,args.conda,notify=notify if window else None)
     summary=[]
     c.update(run_directory=str(folder),cycle_dependencies=[],run_status='failed')
     bridge.save(args.context,c)
@@ -212,6 +216,7 @@ def main(argv=None):
     p.add_argument('--tool',nargs=4,action='append',required=True)
     p.add_argument('--window',action='store_true',help='Использовать окно NGSMe')
     a=p.parse_args(argv)
+    window=None
     try:
         window=WizardWindow.open(a.window,'ОЦЕНКА КАЧЕСТВА — '+a.name)
         with window.input_mode() if window else nullcontext():
@@ -221,6 +226,11 @@ def main(argv=None):
         stopped(a.context,'cancelled','Отменено пользователем');return 130
     except Exception as exc:
         stopped(a.context,'failed',str(exc) or type(exc).__name__)
+        if window and isinstance(exc, (ResourceError, JavaMemoryError)):
+            try:
+                window.read('Оценка остановлена. Enter — вернуться в меню.', details=[str(exc)])
+            except (EOFError, KeyboardInterrupt):
+                pass
         print('Оценка качества: '+str(exc),file=sys.stderr);return 3
 
 

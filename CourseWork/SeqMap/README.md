@@ -6,8 +6,19 @@
 | --- | --- |
 | Курсовой отчёт | [PDF](HG001-SeqMap-Strelka2.pdf) · [DOCX](HG001-SeqMap-Strelka2.docx) |
 | MultiQC | [Скачать HTML](multiqc_report.html?raw=1) и открыть в браузере |
+| Qualimap 2.3 | [Результаты BAM QC](Qualimap/genome_results.txt) · [Пороги покрытия](Qualimap/genome_fraction_coverage.txt) · [MAPQ по окнам](Qualimap/mapping_quality_across_reference.txt) |
 | Итоговый VCF | [HG001.variants.vcf.gz](HG001.variants.vcf.gz) · [Скачать из релиза](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.variants.vcf.gz) · [Индекс TBI](HG001.variants.vcf.gz.tbi) |
 | Итоговый BAM | [Архив из 38 томов](#тома-архива-bam) · [Индекс BAI](HG001.bam.bai) |
+
+## Qualimap
+
+Для отчёта отдельно проверен общий HG001.bam по 27 парам файлов. Сводка MultiQC исходного анализа сохранена без изменений.
+
+Средняя глубина по всем 705 последовательностям составила **7,16×**. В BAM отмечено 765 589 дубликатов. Показатель 100 % в Qualimap относится к уже отобранным картированным записям. Доля от всех исходных прочтений составила **80,81 %**.
+
+| ≥ 1× | ≥ 5× | ≥ 10× | ≥ 20× | ≥ 30× |
+| ---: | ---: | ---: | ---: | ---: |
+| 81,74 % | 72,17 % | 31,97 % | 0,36 % | 0,03 % |
 
 ## Получить BAM
 

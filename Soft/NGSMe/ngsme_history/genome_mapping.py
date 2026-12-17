@@ -1,33 +1,31 @@
 """Bounded mapping pool with one concurrent, verified binary BAM merger."""
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from contextlib import contextmanager
-from dataclasses import dataclass
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager, nullcontext
 import os
 from pathlib import Path
+from queue import SimpleQueue
 import shutil
 import signal
 import sys
 import threading
 import time
 
-from . import calling, mapping, mapme_adapter
+from . import calling, checkpoints, gem3_index, genome_plan, mapping, mapping_resume, mapme_adapter, mapme_groups
+from . import resource_manager as rm
 from .caller_profiles import stage
 from .io import atomic, digest, encoded, read_json
 from .mapping_selection import read_names
+from .mapping_resume import Part
 from .seqmap import log_tail
 from .validation import HistoryError, require
 from .writer import now
 from . import monitor_events as monitor
 
 
-@dataclass
-class Part:
-    bam: Path
-    groups: set
-    records: int
-    input_reads: int = 0
-    primary_mapped: int = 0
+def memory_warning(decision):
+    """Ignore unconditional warnings stored by older versions of the planner."""
+    return decision.get('memory_warning') if decision.get('memory_level') == 'yellow' else None
 
 
 class MappingRun:
@@ -35,6 +33,9 @@ class MappingRun:
         self.root=Path(directory)
         self.plan=plan
         self.policy=plan['resources']
+        self.admission = None
+        self.memory_level = None
+        self.shown_warning = None
         self.sam=plan['tools']['samtools']['executable']
         self.ref=Path(plan['inputs']['reference'])
         self.cancelled=threading.Event()
@@ -50,6 +51,35 @@ class MappingRun:
         self.job_labels = {
             job['id']: read_names(job['roles'], raw) for job in plan['jobs']
         }
+        self.libraries = {job['id']: job.get('library_id', 'lib1') for job in plan['jobs']}
+        self.checkpoints = {}
+        self.recovery = None
+        self.final_part = None
+        self.index_marker = None
+
+    def needs_mapping(self, selections):
+        """Check reusable parts once, before planning the mapper's memory budget."""
+        if self.recovery is None:
+            self.recovery = mapping_resume.Recovery(self.root.parent, self.plan, selections, self.check)
+        return self.recovery.covered != self.job_labels.keys()
+
+    def update_memory(self, decision, phase):
+        """Report changes in the current allowance without rewriting the approved plan."""
+        level = decision.get('memory_level')
+        warning = memory_warning(decision)
+        with self.guard:
+            if self.memory_level and level and level != self.memory_level:
+                fields = ('identifier', 'memory_mb', 'required_mb', 'system_reserve_mb',
+                          'green_reserve_mb', 'yellow_reserve_mb')
+                self.record('memory.level_changed', phase=phase, previous_memory_level=self.memory_level,
+                            memory_level=level, memory_warning=warning,
+                            **{key: decision[key] for key in fields if key in decision})
+            if warning and warning != self.shown_warning:
+                print(warning, flush=True)
+            elif level == 'green' and self.memory_level == 'yellow':
+                print(f"Зелёная зона RAM · резерв системы {decision['system_reserve_mb']} МиБ.", flush=True)
+            self.memory_level = level
+            self.shown_warning = warning
 
     def record(self, event, *, selected_label='', **data):
         with self.guard, self.timeline.open('ab') as out:
@@ -66,6 +96,16 @@ class MappingRun:
             elif event == 'mapping.verified':
                 self.active.discard(data['job'])
                 text = 'BAM проверен · ' + self.job_labels[data['job']]
+            elif event == 'mapping.restored':
+                text = 'Восстановлен проверенный BAM · ' + ', '.join(self.job_labels[g] for g in data['groups'])
+            elif event == 'mapme.index_access':
+                text = mapme_adapter.index_message(data)
+                if 'job' in data:
+                    text += ' · ' + self.job_labels[data['job']]
+            elif event == 'mapme.groups.verified':
+                text = (f"MapMe · проверено групп — {data['group_count']}, "
+                        f"картировано дорожек — {data['lanes_mapped']}, "
+                        f"восстановлено по контрольным точкам — {data['lanes_reused']}")
             elif event == 'merge.started':
                 self.merging = data['groups']
                 text = 'Слияние BAM начато'
@@ -102,6 +142,19 @@ class MappingRun:
         with self.guard:
             for runner in self.runners: runner.stop()
 
+    @contextmanager
+    def reserve_job(self, identifier):
+        if self.admission is None:
+            yield
+            return
+        try:
+            with self.admission.reserve(identifier):
+                yield
+        except rm.ResourceError as error:
+            # Admission can refuse a lane before it even has an execution log.
+            details = dict(error.evidence, job=identifier)
+            raise rm.ResourceError(f"{self.job_labels[identifier]} · {error}", **details) from error
+
     def diagnostic_alias(self, job, directory):
         """Make a readable route to the actual logs only when a mapper fails."""
         source = Path(job['roles'].get('R1') or job['roles']['SE'])
@@ -123,13 +176,19 @@ class MappingRun:
             return None
 
     @contextmanager
-    def runner(self,directory,job=None,roles=None):
+    def runner(self,directory,job=None,roles=None,*,prepared=False):
         runner=calling.Runner(directory)
         with self.guard:
             self.check(); self.runners.add(runner)
         try:
-            (directory/'work').mkdir(parents=True)
+            if prepared:
+                require(runner.work.is_dir() and not runner.work.is_symlink(),
+                        'Недоступен рабочий каталог группы MapMe')
+            else:
+                runner.work.mkdir(parents=True)
             yield runner
+        except rm.ResourceError:
+            raise  # reserve_job attaches the lane to early and delayed admission errors.
         except (HistoryError, OSError) as exc:
             if not job:
                 raise
@@ -182,6 +241,12 @@ class MappingRun:
     def reference_status(self):
         return f'Подготовка референса ({self.plan["mapper"]}): {self.ref.name}'
 
+    def read_contigs(self, fai):
+        rows = fai.read_text().splitlines()
+        self.contigs = {f[0]: int(f[1]) for f in (row.split('\t') for row in rows)}
+        require(self.contigs and len(self.contigs) == len(rows) and max(self.contigs.values()) < 2**29,
+                'Коллеры этого маршрута требуют референс с уникальными контигами короче 512 Мб для BAI')
+
     def index(self):
         print(self.reference_status(), flush=True)
         folder=self.root/'reference'
@@ -189,12 +254,19 @@ class MappingRun:
             w=runner.work
             (w/'inputs').mkdir(); (w/'index').mkdir()
             (w/'inputs/reference.fa').symlink_to(self.ref)
-            runner.run(stage('FASTA index',[self.sam,'faidx','inputs/reference.fa']))
-            rows=(w/'inputs/reference.fa.fai').read_text().splitlines()
-            self.contigs={f[0]:int(f[1]) for f in (row.split('\t') for row in rows)}
-            require(self.contigs and len(self.contigs)==len(rows) and max(self.contigs.values())<2**29,
-                    'Коллеры этого маршрута требуют референс с уникальными контигами короче 512 Мб для BAI')
-            if self.plan['mapper']!='seqmap':
+            identity = mapping_resume.index_identity(self.plan)
+            if identity and self.recovery:
+                self.index_marker = self.recovery.restore_index(identity)
+            if self.index_marker:
+                print(f"Восстановлен проверенный индекс {self.plan['mapper']}.", flush=True)
+                self.record('index.restored', source_run=self.recovery.source.name, mapper=self.plan['mapper'])
+            else:
+                runner.run(stage('FASTA index',[self.sam,'faidx','inputs/reference.fa']))
+            fai = w/'inputs/reference.fa.fai'
+            self.read_contigs(fai)
+            if checkpoints.enabled(self.plan) and not self.index_marker:
+                checkpoints.save(self.root.parent, 'mapping-reference', [fai])
+            if self.plan['mapper']!='seqmap' and not self.index_marker:
                 settings=dict(self.plan['profile'],mode=self.plan['jobs'][0]['mode'],threads=self.policy['mapper_threads'])
                 tool=self.plan['mapper']
                 if tool == 'mapme':
@@ -210,10 +282,40 @@ class MappingRun:
                     require(any(p.suffix in ('.ngm','.gmidx') for p in (w/'inputs').iterdir()),'Не создан общий индекс '+tool)
                 for cmd in mapping.commands(settings,w,self.plan['tools']):
                     if cmd['label']=='index':
-                        runner.run(stage('Mapper index', self.command(cmd)))
+                        if tool == 'mapme' and self.plan.get('mapme_index'):
+                            # inspect validates the native format and payloads; map checks
+                            # the reference again. Only the private link is ever retired.
+                            link = w / mapme_adapter.INDEX
+                            link.symlink_to(self.plan['mapme_index'], target_is_directory=True)
+                            inspect = [cmd['argv'][0], 'inspect', '--index', mapme_adapter.INDEX,
+                                       '--memory-limit', str(self.policy['mapme_memory_mb'] * 1024**2)]
+                            runner.run(stage('MapMe inspect', self.command(dict(cmd,argv=inspect)), stdout='mapme-inspect.json'))
+                            inspected = read_json(w/'mapme-inspect.json')
+                            require(inspected.get('reference_sha256') == self.plan['mapme_reference_sha256'],
+                                    'Проверенный MapMe индекс относится к другому FASTA')
+                        elif tool == 'gem3-mapper' and self.plan.get('gem3_index'):
+                            gem3_index.link(self.plan, w/'index/reference.gem')
+                        else:
+                            if tool == 'gem3-mapper':
+                                tools_before = gem3_index.executables(self.plan['tools'])
+                                if self.admission is not None:
+                                    self.admission.recheck('index')
+                            runner.run(stage('Mapper index', self.command(cmd)))
                         for f in cmd['expected']: require(Path(f).is_file(),'Картировщик не создал индекс: '+f)
+                        if tool == 'gem3-mapper' and not self.plan.get('gem3_index'):
+                            index = w/'index/reference.gem'
+                            gem3_index.record(self.plan, index, tools_before)
+                            if checkpoints.enabled(self.plan):
+                                checkpoints.save(self.root.parent, 'gem3-index', [index, index.with_suffix('.gem.json')])
+                if identity:
+                    self.index_marker = mapping_resume.save_index(self.root.parent, self.plan, identity)
             self.record('reference.ready',reference=str(self.ref))
             monitor.file_sizes((p for p in w.rglob('*') if p.is_file()),'reference.ready')
+
+    def check_private_index(self):
+        if self.index_marker:
+            require(checkpoints.load(self.root.parent, 'mapper-index') == self.index_marker,
+                    'Общий индекс изменился при картировании')
 
     def verify(self, runner, bam, groups, expected=None):
         self.check()
@@ -237,6 +339,9 @@ class MappingRun:
             if kind=='@RG':
                 require(tags['ID'] not in samples,'Повторный ID группы BAM')
                 samples[tags['ID']]=tags.get('SM')
+                if self.plan['mapper'] == 'mapme':
+                    require(tags.get('PL') == 'ILLUMINA' and tags.get('LB') == self.libraries.get(tags['ID']),
+                            'Библиотека LB или платформа PL в BAM расходится с планом MapMe')
         require(order=='coordinate' and list(observed.items())==list(self.contigs.items()),'Порядок сортировки или словарь BAM расходится с FASTA')
         require(samples=={j:self.plan['sample_id'] for j in groups},'BAM содержит неправильные группы или образец SM')
         require(expected is None or expected==count,'Число записей BAM после объединения расходится с входами')
@@ -260,6 +365,29 @@ class MappingRun:
             raise HistoryError(detail) from exc
         return w/'native/calibrated/alignments.bam'
 
+    def sort_commands(self, job, bam):
+        platform = self.plan['profile']['platform']
+        annotate=[self.sam,'addreplacerg','-m','overwrite_all','-r','ID:'+job['id'],'-r','SM:'+self.plan['sample_id'],
+                  '-r','LB:'+self.libraries[job['id']],
+                  '-r','PL:'+{'illumina':'ILLUMINA','pacbio-hifi':'PACBIO','pacbio-clr':'PACBIO','ont':'ONT'}[platform],
+                  '-u','-']
+        sort=[self.sam,'sort',*mapping.MAPPED_SORT_INPUT,'-@','0','-m',str(self.policy['sort_memory_mb'])+'M','-T','sort-tmp','-o',str(bam),'-']
+        return annotate, sort
+
+    def sort_mapme(self, runner, job, source, bam):
+        # Replace MapMe's RG to add PL for downstream GATK. Keep the original QNAME.
+        annotate, sort = self.sort_commands(job, bam)
+        annotate.insert(2, '-w')
+        annotate[-1] = str(source)
+        runner.run(stage('Группа прочтений и сортировка BAM MapMe', annotate, sort))
+
+    def run_mapme(self, runner, argv, lanes):
+        events = mapme_adapter.IndexEvents(runner.work, lanes, lambda data: self.record('mapme.index_access', **data))
+        try:
+            runner.run(stage('MapMe', argv), progress=events.poll)
+        finally:
+            events.poll(final=True)
+
     def native(self,runner,job,roles,bam):
         w=runner.work; tool=self.plan['mapper']; tools=self.plan['tools']
         (w/'inputs').mkdir()
@@ -282,7 +410,8 @@ class MappingRun:
         for role,source in (roles.items() if tool != 'mapme' else ()):
             out=w/'inputs'/('R2.fastq' if role=='R2' else 'R1.fastq')
             if tool in ('graphmap','nextgenmap','gem3-mapper'):
-                mapping.canonical_reads(source,out,job['mode']=='pe')
+                self.check()
+                mapping.canonical_reads(source,out,job['mode']=='pe',check=self.check)
             else:
                 if str(source).lower().endswith('.gz'):
                     new=Path(str(out)+'.gz')
@@ -291,11 +420,8 @@ class MappingRun:
                 out.symlink_to(source)
             reads.append(out)
         sam='alignments.sam'
-        annotate=[self.sam,'addreplacerg','-m','overwrite_all','-r','ID:'+job['id'],'-r','SM:'+self.plan['sample_id'],
-                  '-r','LB:'+job.get('library_id','lib1'),
-                  '-r','PL:'+{'illumina':'ILLUMINA','pacbio-hifi':'PACBIO','pacbio-clr':'PACBIO','ont':'ONT'}[settings['platform']],
-                  '-u','-']
-        sort=[self.sam,'sort',*mapping.MAPPED_SORT_INPUT,'-@','0','-m',str(self.policy['sort_memory_mb'])+'M','-T','sort-tmp','-o',str(bam),'-']
+        if tool != 'mapme':
+            annotate, sort = self.sort_commands(job, bam)
         for cmd in commands:
             cmd=dict(cmd,argv=[aliases.get(arg,arg) for arg in cmd['argv']])
             if cmd['label'].startswith('aln-'):
@@ -303,14 +429,17 @@ class MappingRun:
             elif cmd['label']=='map':
                 argv=self.command(cmd)
                 if tool == 'mapme':
-                    runner.run(stage('MapMe', argv))
+                    self.run_mapme(runner, argv, [job['id']])
                     for path in cmd['expected']:
                         require(Path(path).is_file(), 'MapMe не создал ' + str(path))
-                    # Replace the existing RG to add PL for downstream GATK.
-                    annotate.insert(2, '-w')
-                    annotate[-1] = str(mapme_adapter.BAM)
-                    runner.run(stage('Группа прочтений и сортировка BAM MapMe', annotate, sort))
+                    self.sort_mapme(runner, job, mapme_adapter.BAM, bam)
                 elif tool in ('graphmap','nextgenmap','gem3-mapper'):
+                    # Materializing the selected FASTQs can take minutes.
+                    if tool == 'gem3-mapper':
+                        if self.plan.get('gem3_index'):
+                            gem3_index.check_source(self.plan)
+                        if self.admission is not None:
+                            self.admission.recheck(job['id'])
                     runner.run(stage('Mapping',argv))
                     annotate[-1]=sam
                     runner.run(stage('Read group and sort',annotate,sort))
@@ -323,29 +452,46 @@ class MappingRun:
         for read in reads: read.unlink()
         for path in w.glob('*.sai'): path.unlink()
 
-    def map(self,job,selected):
-        self.check(); self.space()
-        roles=selected['roles']
-        for role, path in roles.items():
+    def check_selection(self, selected):
+        for role, path in selected['roles'].items():
             filename = read_names({role: path}, Path(self.plan['project'])/'FastQ')
             try:
                 signature = calling.signature(path)
             except OSError as exc:
                 raise HistoryError(f'{filename}: {exc.strerror}') from exc
             require(signature==selected['signatures'][path], 'Прочтения изменились после QC: '+filename)
-        folder=self.root/'jobs'/job['id']
-        with monitor.task('mapping.align',folder), self.runner(folder,job=job,roles=roles) as runner:
+
+    def start_lane(self, identifier, selected):
+        with self.guard:
+            if identifier in self.active:
+                return  # Already started in the group manifest.
             selected_label = ''
             if selected.get('trimmed'):
-                selected_label = 'После триммирования: ' + read_names(roles, Path(self.plan['project'])/'FastQ')
-            self.record('mapping.started',job=job['id'],dataset=selected['dataset_id'],selected_label=selected_label)
+                selected_label = 'После триммирования: ' + read_names(selected['roles'], Path(self.plan['project'])/'FastQ')
+            self.record('mapping.started',job=identifier,dataset=selected['dataset_id'],selected_label=selected_label)
+
+    def map(self,job,selected,*,checkpoint=None):
+        self.check(); self.space()
+        self.check_selection(selected)
+        roles=selected['roles']
+        folder=self.root/'jobs'/job['id']
+        task = 'mapping.align' if checkpoint is None else 'mapping.sort'
+        with monitor.task(task,folder), self.runner(folder,job=job,roles=roles) as runner:
+            self.start_lane(job['id'], selected)
             bam=folder/'reads.bam'; source=None
             with self.pending_bam(bam) as pending:
-                if self.plan['mapper']=='seqmap':
+                if checkpoint is not None:
+                    native_bam, native = checkpoint
+                    require(native['pairs_read'] * 2 == selected['read_count'],
+                            'Число обработанных пар MapMe расходится с входными FASTQ')
+                    self.sort_mapme(runner, job, native_bam, pending)
+                elif self.plan['mapper']=='seqmap':
                     source=self.seqmap(runner,job,roles)
                     runner.run(stage('Сохранение картированных концов SeqMap',
                                      [self.sam,'view','-b','-F','4','-o',str(pending),str(source)]))
-                else: self.native(runner,job,roles,pending)
+                else:
+                    self.native(runner,job,roles,pending)
+                    self.check_private_index()
                 count=self.verify(runner,pending,{job['id']})
                 require(all(calling.signature(p)==selected['signatures'][p] for p in roles.values()),'Прочтения изменились при картировании')
                 if source:
@@ -355,7 +501,8 @@ class MappingRun:
                             'Число прочтений или картированных записей расходится с проверкой SeqMap')
                     primary_mapped=count  # This converter emits exactly one primary record per input read.
                 elif self.plan['mapper'] == 'mapme':
-                    native = mapme_adapter.verify_output(runner.work, expected_reads=selected['read_count'])
+                    if checkpoint is None:
+                        native = mapme_adapter.verify_output(runner.work, expected_reads=selected['read_count'])
                     require(native['mapped_reads'] == count,
                             'Число картированных концов в отчёте MapMe расходится с BAM')
                     primary_mapped = count  # MapMe emits one primary record per mapped end.
@@ -365,10 +512,14 @@ class MappingRun:
                     primary_mapped=int((runner.work/'primary-mapped.txt').read_text())
                 require(0<=primary_mapped<=min(count,selected['read_count']),
                         'Число первичных картированных записей расходится с числом входных прочтений')
+            part = Part(bam, {job['id']}, count, selected['read_count'], primary_mapped,
+                        {job['id']: mapping_resume.dataset_id(selected)})
+            marker = mapping_resume.save(self.root.parent, self.plan, part)
+            checksum = marker['files'][bam.relative_to(self.root.parent).as_posix()]['sha256'] if marker else digest(bam)
             self.record('mapping.verified',job=job['id'],input_reads=selected['read_count'],
-                        records=count,primary_mapped=primary_mapped,sha256=digest(bam),bam=str(bam))
+                        records=count,primary_mapped=primary_mapped,sha256=checksum,bam=str(bam))
             monitor.file_sizes([bam,Path(str(bam)+'.bai')],'mapping.verified')
-            if self.plan['mapper'] == 'mapme' and self.plan['save_space']:
+            if self.plan['mapper'] == 'mapme' and self.plan['save_space'] and checkpoint is None:
                 native_bam = runner.work / mapme_adapter.BAM
                 monitor.file_sizes([native_bam], 'mapme.before_cleanup')
                 native_bam.unlink()
@@ -380,15 +531,64 @@ class MappingRun:
                 for name in ('R1','R2'):
                     for rel in (name+'.eland','inputs/'+name+'.fa','inputs/'+name+'.fastq'):
                         (runner.work/'native'/rel).unlink(missing_ok=True)
-            return Part(bam,{job['id']},count,selected['read_count'],primary_mapped)
+            return part
 
-    def retire(self, part):
+    def grouped_mapme(self, selections, worker, ready):
+        """Submit verified leaves to the normal merger while MapMe reads the next lanes."""
+        jobs = {job['id']: job for job in self.plan['jobs']}
+        lanes = []
+        for gid, job in jobs.items():
+            self.check()
+            selected = selections[gid]
+            self.check_selection(selected)
+            roles = selected['roles']
+            lanes.append(dict(id=gid, sample_id=self.plan['sample_id'], library_id=job['library_id'],
+                              r1=roles['R1'], r2=roles['R2'], reads=selected['read_count'],
+                              work=self.root/'jobs'/gid/'work'))
+
+        def run_map(work, cmd):
+            self.check(); self.space()
+            # One reservation for the native group. The group's scheduler already
+            # subtracts sort memory when processing checkpoints concurrently.
+            permit = self.reserve_job(cmd['lane_ids'][0])
+            with permit, monitor.task('mapping.align', work.parent), self.runner(work.parent, prepared=True) as runner:
+                for gid in cmd['lane_ids']:
+                    self.start_lane(gid, selections[gid])
+                try:
+                    self.run_mapme(runner, self.command(cmd), cmd['lane_ids'])
+                    self.check_private_index()
+                except (HistoryError, OSError) as exc:
+                    names = '\n'.join(self.job_labels[gid] for gid in cmd['lane_ids'])
+                    raise HistoryError(f'{names}\n{exc}\nЖурнал картирования: {runner.log}') from exc
+
+        def process_lane(lane, bam, metrics):
+            part = worker(jobs[lane['id']], checkpoint=(bam, metrics))
+            self.checkpoints[lane['id']] = metrics
+            ready.put(part)
+            return part
+
+        settings = dict(self.plan['profile'], mode='pe', threads=self.policy['mapper_threads'],
+                        verified_reference_sha256=self.plan['mapme_reference_sha256'])
+        parts = mapme_groups.execute(
+            self.root, lanes, settings, self.plan['tools'], self.ref, self.root/'reference/work'/mapme_adapter.INDEX,
+            group_size=self.plan['mapme_group_size'], resume_from=self.recovery.mapme_previous,
+            memory_mb=self.policy['mapme_memory_mb'], sort_memory_mb=self.policy['sort_memory_mb'],
+            threads=self.policy['mapper_threads'], minimum_free_mb=self.policy['minimum_free_mb'],
+            run_map=run_map, process_lane=process_lane, check=self.check, stop=self.stop)
+        journal = read_json(self.root/mapme_groups.JOURNAL)
+        require(len(parts) == len(lanes) and self.checkpoints.keys() == jobs.keys()
+                and journal.get('status') == 'completed', 'MapMe подтвердил не все дорожки')
+        self.record('mapme.groups.verified', group_count=len(journal['groups']),
+                    lanes_mapped=journal['lanes_mapped'], lanes_reused=journal['lanes_reused'])
+
+    def retire(self, part, *, record=True):
         if not self.plan['save_space']: return
         require(self.root in part.bam.resolve().parents and not part.bam.is_symlink(),'Промежуточный BAM вне каталога этого запуска')
         monitor.file_sizes([part.bam,Path(str(part.bam)+'.bai')],'bam.retired')
         part.bam.unlink()
         Path(str(part.bam)+'.bai').unlink(missing_ok=True)
-        self.record('bam.retired',bam=str(part.bam))
+        if record:
+            self.record('bam.retired',bam=str(part.bam))
 
     def merge(self,left,right):
         self.check()
@@ -404,10 +604,13 @@ class MappingRun:
             with self.pending_bam(bam) as pending:
                 runner.run(stage('SAMtools merge',[self.sam,'merge','-@','0','-o',str(pending),str(left.bam),str(right.bam)]))
                 self.verify(runner,pending,groups,expected)
+            part = Part(bam, groups, expected, left.input_reads + right.input_reads,
+                        left.primary_mapped + right.primary_mapped, {**left.datasets, **right.datasets})
+            mapping_resume.save(self.root.parent, self.plan, part)
             self.record('merge.verified',groups=sorted(groups),records=expected,bam=str(bam))
             monitor.file_sizes([bam,Path(str(bam)+'.bai')],'merge.verified')
             self.retire(left); self.retire(right)
-            return Part(bam,groups,expected,left.input_reads+right.input_reads,left.primary_mapped+right.primary_mapped)
+            return part
 
     def publish(self,part):
         self.check()
@@ -424,12 +627,21 @@ class MappingRun:
             totals = Counter()
             for folder in folders:
                 row = mapme_adapter.read_summary(folder)
+                if 'mapme_group_size' in self.plan:
+                    provisional = self.checkpoints[folder.parent.name]
+                    mapme_adapter.check_calibration(row)
+                    require(all(row[key] == provisional[key] for key in
+                                ('pairs_read','mapped_reads','mapped_mapq0','mapped_ge20','mapped_ge30')),
+                            'Статистика дорожки MapMe расходится с контрольной точкой')
                 for key in ('mapped_reads','mapped_mapq0','mapped_ge20','mapped_ge30'):
                     totals[key] += row[key]
             require(totals.pop('mapped_reads') == part.primary_mapped,
                     'Статистика MapMe по дорожкам расходится с числом картированных записей общего BAM')
             verification.update(totals, warning=self.plan['mapq_warning'],
                                 mapme_summaries=[str(folder/mapme_adapter.SUMMARY) for folder in folders])
+            if 'mapme_group_size' in self.plan:
+                verification.update(mapme_group_size=self.plan['mapme_group_size'],
+                                    mapme_groups_file=str(self.root/mapme_groups.JOURNAL))
             print(verification['warning'], flush=True)
         if self.plan['mapper']=='seqmap':
             reasons=Counter()
@@ -454,57 +666,202 @@ class MappingRun:
         atomic(stage_dir/'verification.json',encoded(verification,True))
         self.check(); stage_dir.rename(self.root/'combined')
         self.record('combined.published',**verification)
-        self.retire(part)
-        if self.plan['save_space']:
-            shared=self.root/'reference/work'
-            index=shared/'index'
+        self.final_part = part
+        if not checkpoints.enabled(self.plan):
+            self.cleanup_after_checkpoint()
+        return self.root/'combined/combined.bam'
+
+    def cleanup_after_checkpoint(self):
+        """Keep the last verified part until the combined marker has been committed."""
+        if not self.plan['save_space'] or self.final_part is None:
+            return
+        # The combined checkpoint already covers the timeline. Do not append to it.
+        record = not checkpoints.enabled(self.plan)
+        self.retire(self.final_part, record=record)
+        self.final_part = None
+        shared = self.root/'reference/work'
+        index = shared/'index'
+        if index.exists():
             require(index.resolve()==index and self.root in index.parents,'Некорректный каталог временного индекса')
             shutil.rmtree(index)
             for path in (shared/'inputs').glob('reference.fa*'):
                 if path.suffix in ('.gmidx','.gmidxsec','.ngm'): path.unlink()
-            self.record('temporary_index.retired')
-        return self.root/'combined/combined.bam'
+            if record:
+                self.record('temporary_index.retired')
+        if 'mapme_group_size' in self.plan:
+            mapme_groups.cleanup(self.root)
 
-    def run(self,selections):
-        """Workers continue independently during each merge. Credits bound the completed-BAM backlog."""
-        self.root.mkdir(parents=True,exist_ok=False)
-        atomic(self.root/'resource-plan.json',encoded(self.policy,True))
-        slots=self.policy['parallel_jobs']
-        credits=threading.Semaphore(slots+2)
-        def worker(job):
-            while not credits.acquire(timeout=.1): self.check()
+    def process_jobs(self, selections, grouped):
+        """Keep the merge backlog bounded and stop fetching jobs on the first failure."""
+        needs_mapping = self.needs_mapping(selections)
+        slots = self.policy['parallel_jobs']
+        credits = threading.Semaphore(slots + 2)
+        ready = SimpleQueue()
+        pending = (job for job in self.plan['jobs'] if job['id'] not in self.recovery.covered)
+        failures = []
+
+        def fail(error):
+            with self.guard:
+                # A cancelled merge may finish before the mapper that stopped it.
+                if not failures or isinstance(failures[0], calling.Cancelled):
+                    failures[:] = [error]
+                self.stop()
+
+        def worker(job, **kwargs):
+            while not credits.acquire(timeout=.1):
+                self.check()
             self.check()
-            try: return self.map(job,selections[job['id']])
-            except BaseException:
-                credits.release()
-                raise
-        old={sig:signal.signal(sig,self.stop) for sig in (signal.SIGINT,signal.SIGTERM)}
-        done=threading.Event()
-        progress_thread=threading.Thread(target=self.progress,args=(done,),daemon=True)
+            permit = nullcontext() if grouped else self.reserve_job(job['id'])
+            with permit:
+                self.check()
+                try:
+                    return self.map(job, selections[job['id']], **kwargs)
+                except BaseException:
+                    # Wake any admission waiters only after invalidating the queue.
+                    self.cancelled.set()
+                    raise
+
+        def produce():
+            try:
+                if grouped:
+                    self.grouped_mapme(selections, worker, ready)
+                    return
+                while True:
+                    with self.guard:
+                        self.check()
+                        job = next(pending, None)
+                    if job is None:
+                        return
+                    ready.put(worker(job))
+            except BaseException as error:
+                fail(error)
+            finally:
+                ready.put(None)
+
+        levels = {}
+
+        def accept(part):
+            level = len(part.groups).bit_length() - 1
+            while level in levels:
+                part = self.merge(levels.pop(level), part)
+                level += 1
+            levels[level] = part
+
+        producers = (1 if grouped else slots) if needs_mapping else 0
+        with ThreadPoolExecutor(max_workers=slots) as executor:
+            try:
+                for part, _ in self.recovery.parts:
+                    self.check()
+                    accept(part)
+                for _ in range(producers):
+                    executor.submit(produce)
+                while producers:
+                    part = ready.get()
+                    if part is None:
+                        producers -= 1
+                        continue
+                    self.check()
+                    # Release before merging so even one worker can map the next lane.
+                    credits.release()
+                    accept(part)
+            except BaseException as error:
+                fail(error)
+        if failures:
+            raise failures[0]
+        self.check()
+        parts = iter(p for _, p in sorted(levels.items()))
+        final = next(parts)
+        for other in parts:
+            final = self.merge(other, final)
+        with monitor.task('mapping.publish',self.root/'combined'):
+            return self.publish(final)
+
+    def run(self, selections):
+        """Check the index builder and mapper separately. Only the final plan sizes the pool."""
+        grouped = 'mapme_group_size' in self.plan
+        if grouped or 'mapme_resume_from' in self.plan:
+            genome_plan.validate_mapper_version(self.plan)
+        self.root.mkdir(parents=True, exist_ok=False)
+        atomic(self.root/'resource-plan.pre-index.json', encoded(dict(self.policy, phase='pre_index'), True))
+        destination = self.root/'resource-plan.json'
+        managed = 'resource_model' in self.policy
+        phase = 'pre_index'
+        index_bytes = None
+        old = {sig:signal.signal(sig,self.stop) for sig in (signal.SIGINT,signal.SIGTERM)}
+        done = threading.Event()
+        progress_thread = threading.Thread(target=self.progress, args=(done,), daemon=True)
         progress_thread.start()
         try:
-            self.index()
-            levels={}
-            with ThreadPoolExecutor(max_workers=slots) as executor:
-                futures=[executor.submit(worker,j) for j in self.plan['jobs']]
-                try:
-                    for future in as_completed(futures):
-                        self.check()
-                        part=future.result(); level=0
-                        # Give the next mapper its credit before doing expensive merge work.
-                        credits.release()
-                        while level in levels:
-                            part=self.merge(levels.pop(level),part); level+=1
-                        levels[level]=part
-                except BaseException:
-                    self.stop()
-                    for future in futures: future.cancel()
-                    raise
-            parts=iter(p for _,p in sorted(levels.items()))
-            final=next(parts)
-            for other in parts: final=self.merge(other,final)
-            with monitor.task('mapping.publish',self.root/'combined'):
-                return self.publish(final)
+            self.check()
+            self.space()
+            needs_mapping = self.needs_mapping(selections)
+            self.counter = self.recovery.counter
+            if self.recovery.parts:
+                phase = 'restore'
+                for gid in sorted(self.recovery.covered):
+                    self.check()
+                    self.check_selection(selections[gid])
+                if not needs_mapping and len(self.recovery.parts) > 1:
+                    self.read_contigs(self.recovery.restore_reference())
+                for part in self.recovery.restore(self.check):
+                    self.record('mapping.restored', groups=sorted(part.groups), records=part.records,
+                                input_reads=part.input_reads, primary_mapped=part.primary_mapped,
+                                source_run=self.recovery.source.name, bam=str(part.bam))
+                if not needs_mapping:
+                    self.reference_ready = True
+                    phase = 'merge'
+                    atomic(destination, encoded(dict(self.policy, phase=phase, status='restored'), True))
+                    return self.process_jobs(selections, grouped)
+            phase = 'pre_index'
+            self.update_memory(self.policy, phase)
+            index_mb = self.policy.get('estimated_index_mb', 0)
+            if managed and index_mb > 0:
+                print(f"Подготовка индекса · оценка {index_mb} МиБ RAM, бюджет {self.policy['memory_mb']} МиБ.",
+                      flush=True)
+                self.admission = rm.Admission(self.policy, check=self.check,
+                                              on_change=lambda d: self.update_memory(d, 'index'))
+            permit = (self.admission.reserve('index', amount_mb=index_mb)
+                      if self.admission is not None else nullcontext())
+            with permit:
+                phase = 'index'
+                self.index()
+            self.check()
+            phase = 'post_index'
+            if managed:
+                if self.plan['mapper'] == 'gem3-mapper':
+                    index = self.root/'reference/work/index/reference.gem'
+                    require(index.is_file(), 'Не найден готовый индекс GEM3')
+                    index_bytes = index.stat().st_size
+                    require(index_bytes > 0, 'Готовый индекс GEM3 пуст')
+                    print(f"Индекс GEM3 · {index_bytes:,} Б.".replace(',', ' '), flush=True)
+                self.policy = rm.refresh(self.policy, index_bytes=index_bytes)
+                self.update_memory(self.policy, 'post_index')
+                self.admission = rm.Admission(self.policy, check=self.check,
+                                              on_change=lambda d: self.update_memory(d, 'mapping'))
+                p = self.policy
+                print(f"Картирование ({self.plan['mapper']}) · заданий одновременно {p['parallel_jobs']}, "
+                      f"потоков на задание {p['mapper_threads']}, оценка {p['estimated_job_mb']} МиБ на задание, "
+                      f"бюджет {p['memory_mb']} МиБ.", flush=True)
+                if self.plan['mapper'] == 'seqmap':
+                    print(f"SeqMap — {p['seqmap_memory_mb']} МиБ на процесс, одновременно пар: "
+                          f"{p['parallel_jobs']}, процессов SeqMap на пару: {p['mapper_threads']}.", flush=True)
+            atomic(destination, encoded(dict(self.policy, phase=phase, status='ready'), True))
+            phase = 'mapping'
+            return self.process_jobs(selections, grouped)
+        except (calling.Cancelled, KeyboardInterrupt):
+            genome_plan.record_resource_failure(destination, phase, 'Остановлено пользователем',
+                                                self.policy, status='cancelled')
+            raise
+        except (HistoryError, OSError) as error:
+            failure = dict(self.policy)
+            if index_bytes is not None:
+                failure['index_bytes'] = index_bytes
+            blocked = phase in ('pre_index', 'post_index') or isinstance(error, rm.ResourceError)
+            genome_plan.record_resource_failure(destination, phase, error, failure,
+                                                status='blocked' if blocked else 'failed')
+            raise
         finally:
-            done.set(); progress_thread.join()
-            for sig,handler in old.items(): signal.signal(sig,handler)
+            done.set()
+            progress_thread.join()
+            for sig, handler in old.items():
+                signal.signal(sig, handler)

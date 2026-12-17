@@ -35,6 +35,8 @@ def mapme_table(reports):
         row['r2'] = r2.as_posix()
         if native.get('model_id'):
             row['model_id'] = native['model_id']
+        if native.get('reference_sha256'):
+            row['reference_sha256'] = native['reference_sha256']
         if native.get('accelerator'):
             row['accelerator'] = native['accelerator']
         if type(native.get('gpu_used')) is bool:
@@ -46,7 +48,8 @@ def mapme_table(reports):
                             'В режиме calibrated качество размещения рассчитывает модель, в режиме zero все MAPQ равны 0.',
                 pconfig={'id':'ngsme_mapme','title':'MapMe: результаты картирования','col1_header':'R1'},
                 headers={'r2':{'title':'R2'}, 'version':{'title':'Версия MapMe'}, 'mapq_policy':{'title':'Режим MAPQ'},
-                         'model_id':{'title':'Модель MAPQ'}, 'pairs_read':{'title':'Прочитано пар','format':'{:,.0f}'},
+                         'model_id':{'title':'Модель MAPQ'}, 'reference_sha256':{'title':'SHA-256 референса модели'},
+                         'pairs_read':{'title':'Прочитано пар','format':'{:,.0f}'},
                          'mapped_reads':{'title':'Картировано концов','format':'{:,.0f}'},
                          'mapped_mapq0':{'title':'Из них с MAPQ 0','format':'{:,.0f}'},
                          'mapped_ge20':{'title':'Из них с MAPQ ≥ 20','format':'{:,.0f}'},

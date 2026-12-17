@@ -1,18 +1,21 @@
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from fastqc_analyzer.cli import main as analyzer
 from fastqc_analyzer.errors import ReportError
 from fastqc_analyzer.quality import interpret, text_report
-from ngsme_history import calling
+from ngsme_history import bridge, calling
 from ngsme_history.cycle_results import multiqc_input_groups
+from ngsme_history import resource_manager as rm
 from ngsme_history.quality_cli import report_groups
 from ngsme_history.quality_resources import resources
-from ngsme_history.quality_run import multiqc_table
+from ngsme_history.quality_run import QualityRun, multiqc_table
 from ngsme_history.validation import HistoryError
 
 
@@ -27,6 +30,41 @@ class PostmappingQualityTests(unittest.TestCase):
         p.parent.mkdir(parents=True,exist_ok=True)
         p.write_text(data,encoding='utf8')
         return p
+
+    @unittest.skipUnless(os.name == 'posix', 'Qualimap runs on Linux')
+    def test_only_qualimap_bamqc_runs_without_display(self):
+        conda = self.put('bin/conda', '#!/bin/sh\n[ "$DISPLAY" = ":0" ] || exit 1\nshift 4\nexec "$@"\n')
+        tool = self.put('bin/qualimap', '''#!/bin/sh
+set -e
+[ "$1" = bamqc ]
+[ -z "${DISPLAY+x}" ]
+[ -z "${_JAVA_OPTIONS+x}${JAVA_OPTS+x}${JDK_JAVA_OPTIONS+x}" ]
+[ "$JAVA_TOOL_OPTIONS" = "-XX:ActiveProcessorCount=4" ]
+[ "${10}" = "--java-mem-size=1996M" ]
+mkdir qualimap
+echo HTML > qualimap/qualimapReport.html
+echo table > qualimap/genome_results.txt
+''')
+        conda.chmod(0o755)
+        tool.chmod(0o755)
+        context = self.root/'context.json'
+        bridge.session(self.root, context, operation='quality')
+        bam = self.put('reads.bam', 'fixture')
+        self.put('reads.bam.bai', 'index')
+        spec = dict(prefix=str(self.root), executable=str(tool))
+        messages = []
+        run = QualityRun(context, self.root/'qc', {'qualimap':spec, 'multiqc':spec}, conda, notify=messages.append)
+        with patch.dict(os.environ, DISPLAY=':0', JAVA_OPTS='-Xmx99m', JAVA_TOOL_OPTIONS='-Xmx99m',
+                        JDK_JAVA_OPTIONS='-Xmx99m', _JAVA_OPTIONS='-Xmx99m'), \
+                patch.object(rm, 'memory_available_bytes', return_value=(3072*rm.MIB, {})), \
+                patch.object(rm, 'cpu_limit', return_value=6):
+            out = run.qualimap(bam)
+            self.assertTrue((out/'qualimapReport.html').is_file())
+            self.assertIn('Жёлтая зона', messages[0])
+            self.assertEqual(os.environ['JAVA_OPTS'], '-Xmx99m')
+            self.assertEqual(os.environ['DISPLAY'], ':0')
+            self.assertNotIn('DISPLAY', run.command('qualimap', '--help'))
+            self.assertNotIn('DISPLAY', run.command('multiqc', '--help'))
 
     def test_multiqc_uses_file_names_when_trimmed_report_names_collide(self):
         jobs = [{'id':f'J{i:04d}', 'roles':{'SE':str(self.root/'FastQ'/source)}}

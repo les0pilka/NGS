@@ -58,6 +58,16 @@ class SeqMapMemoryTests(unittest.TestCase):
                 return mapping_resources(plan, root, selected, 12, ram)
             auto = policy(15139)
             self.assertEqual((auto['seqmap_memory_mb'],auto['parallel_jobs'],auto['mapper_threads']), (5696,1,1))
+            self.assertEqual((auto['estimated_job_mb'], auto['system_reserve_mb']), (6849, 3027))
+            self.assertEqual(auto['memory_level'], 'green')
+            self.assertIsNone(auto['memory_warning'])
+            # Two 6849 MiB jobs, the 128 MiB merge and 3456 MiB green reserve.
+            plan['resources']['memory_mb'] = 17282
+            self.assertEqual(policy(17282)['parallel_jobs'], 2)
+            self.assertEqual(policy(17281)['parallel_jobs'], 1)
+            self.assertEqual(policy(7489)['memory_level'], 'yellow')
+            smaller = policy(12400)
+            self.assertEqual((smaller['parallel_jobs'], smaller['mapper_threads']), (1,1))
             self.assertEqual(auto['seqmap_budget_source'], 'selected_qc')
             self.assertEqual(set(auto['seqmap_estimate']['jobs']), set(selected))
             plan['limits']['seqmap_memory_mb'] = 5000
