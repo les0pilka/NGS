@@ -6,8 +6,8 @@
 
 В каждом каталоге есть курсовой отчёт в PDF и DOCX, интерактивная сводка MultiQC и таблицы Qualimap.
 
-| Проект | Картирование и поиск вариантов | Пар файлов | Картировано | Глубина Qualimap | Отчёт |
-| --- | --- | ---: | ---: | ---: | --- |
-| [SeqMap](CourseWork/SeqMap/) | SeqMap и Strelka2 | 27 | 80,81 % | 7,16× | [PDF](CourseWork/SeqMap/HG001-SeqMap-Strelka2.pdf) · [DOCX](CourseWork/SeqMap/HG001-SeqMap-Strelka2.docx) |
-| [CursH2](CourseWork/Hisat2/) | HISAT2 и FreeBayes | 30 | 94,50 % | 9,38× | [PDF](CourseWork/Hisat2/HG001-HISAT2-FreeBayes.pdf) · [DOCX](CourseWork/Hisat2/HG001-HISAT2-FreeBayes.docx) |
-| [CursG2](CourseWork/GEM3/) | GEM3 и FreeBayes | 30 | 98,65 % | 9,73× | [PDF](CourseWork/GEM3/HG001-GEM3-FreeBayes.pdf) · [DOCX](CourseWork/GEM3/HG001-GEM3-FreeBayes.docx) |
+| Картирование и поиск вариантов | Пар файлов | Картировано | Глубина Qualimap | Отчёт |
+| --- | ---: | ---: | ---: | --- |
+| SeqMap и Strelka2 | 27 | 80,81 % | 7,16× | [PDF](CourseWork/SeqMap/HG001-SeqMap-Strelka2.pdf) · [DOCX](CourseWork/SeqMap/HG001-SeqMap-Strelka2.docx) |
+| HISAT2 и FreeBayes | 30 | 94,50 % | 9,38× | [PDF](CourseWork/Hisat2/HG001-HISAT2-FreeBayes.pdf) · [DOCX](CourseWork/Hisat2/HG001-HISAT2-FreeBayes.docx) |
+| GEM3 и FreeBayes | 30 | 98,65 % | 9,73× | [PDF](CourseWork/GEM3/HG001-GEM3-FreeBayes.pdf) · [DOCX](CourseWork/GEM3/HG001-GEM3-FreeBayes.docx) |
