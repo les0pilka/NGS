@@ -110,7 +110,7 @@ class MapMeCycleTests(unittest.TestCase):
     def test_old_frozen_plan_fails_before_history_or_mapping(self):
         path = self.project/'old-plan.json'
         context = self.project/'context.json'
-        for banner in ('mapme 0.2.10','mapme 0.2.12','mapme 0.2.15','mapme 0.2.16','mapme 0.2.17',None):
+        for banner in ('mapme 0.2.10','mapme 0.2.12','mapme 0.2.15','mapme 0.2.16','mapme 0.2.17', 'mapme 0.2.18',None):
             with self.subTest(banner=banner):
                 plan = dict(mapper='mapme', route_version=genome_plan.ROUTE, tools={'mapme':{'version':banner}})
                 path.write_text(json.dumps(plan))
@@ -141,7 +141,8 @@ class MapMeCycleTests(unittest.TestCase):
         self.assertTrue(len(sequence) == 1400 and set(sequence) <= set('ACGT'))
         self.write_lanes(sequence)
         prefix = str(sam.parent.parent)
-        tools = {'mapme':{'command':commands['mapme'], 'executable':commands['mapme'], 'prefix':prefix},
+        tools = {'mapme':{'command':commands['mapme'], 'executable':commands['mapme'], 'prefix':prefix,
+                          'version':'mapme ' + mapme_adapter.VERSION},
                  'samtools':{'command':'samtools','executable':str(sam),'prefix':prefix}}
         plan = self.prepare(tools, commands['conda'], reference=reference, mapme_index=index,
                             resources={'cpu':3, 'memory_mb':6144})
@@ -178,5 +179,9 @@ class MapMeCycleTests(unittest.TestCase):
         journals = [entry for f in run.root.rglob('commands.json') for entry in json.loads(f.read_text())]
         self.assertEqual(sum(entry['label']=='MapMe inspect' for entry in journals), 1)
         self.assertTrue((Path(index)/'COMPLETE').is_file())
-        self.assertEqual(sum(entry['label']=='MapMe' for entry in journals), 2)
+        self.assertEqual(sum(entry['label']=='MapMe' for entry in journals), 1)
+        self.assertEqual(verification['mapme_group_size'], 'auto')
+        group, = json.loads(Path(verification['mapme_groups_file']).read_text())['groups']
+        self.assertEqual((group['lanes'], group['index_load_count'], group['model_load_count']),
+                         (['J0001', 'J0002'], 1, 1))
 

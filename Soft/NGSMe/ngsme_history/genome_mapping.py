@@ -102,6 +102,8 @@ class MappingRun:
                 text = mapme_adapter.index_message(data)
                 if 'job' in data:
                     text += ' · ' + self.job_labels[data['job']]
+            elif event == 'mapme.group.started':
+                text = mapme_groups.group_message(data)
             elif event == 'mapme.groups.verified':
                 text = (f"MapMe · проверено групп — {data['group_count']}, "
                         f"картировано дорожек — {data['lanes_mapped']}, "
@@ -552,6 +554,8 @@ class MappingRun:
             # subtracts sort memory when processing checkpoints concurrently.
             permit = self.reserve_job(cmd['lane_ids'][0])
             with permit, monitor.task('mapping.align', work.parent), self.runner(work.parent, prepared=True) as runner:
+                if 'group' in cmd:
+                    self.record('mapme.group.started', **cmd['group'])
                 for gid in cmd['lane_ids']:
                     self.start_lane(gid, selections[gid])
                 try:
@@ -839,9 +843,13 @@ class MappingRun:
                 self.admission = rm.Admission(self.policy, check=self.check,
                                               on_change=lambda d: self.update_memory(d, 'mapping'))
                 p = self.policy
-                print(f"Картирование ({self.plan['mapper']}) · заданий одновременно {p['parallel_jobs']}, "
-                      f"потоков на задание {p['mapper_threads']}, оценка {p['estimated_job_mb']} МиБ на задание, "
-                      f"бюджет {p['memory_mb']} МиБ.", flush=True)
+                if grouped:
+                    print(f"MapMe и сортировка · до {p['mapper_threads']} потоков и "
+                          f"{p['estimated_job_mb']} МиБ RAM на группу.", flush=True)
+                else:
+                    print(f"Картирование ({self.plan['mapper']}) · заданий одновременно {p['parallel_jobs']}, "
+                          f"потоков на задание {p['mapper_threads']}, оценка {p['estimated_job_mb']} МиБ на задание, "
+                          f"бюджет {p['memory_mb']} МиБ.", flush=True)
                 if self.plan['mapper'] == 'seqmap':
                     print(f"SeqMap — {p['seqmap_memory_mb']} МиБ на процесс, одновременно пар: "
                           f"{p['parallel_jobs']}, процессов SeqMap на пару: {p['mapper_threads']}.", flush=True)

@@ -86,7 +86,22 @@ class BatchGroupingTests(unittest.TestCase):
         self.assertEqual(rc, expected, errors.getvalue())
         return self.finish(rc)
 
-    def test_opt_in_and_config_boundaries(self):
+    def test_default_groups_and_explicit_opt_out(self):
+        self.base.pop('parallel_jobs')
+        self.base.pop('threads')
+        with patch.object(batch.rm, 'cpu_limit', return_value=12):
+            settings = self.config()['settings']
+            self.assertEqual((settings['mapme_group_size'], settings['threads']), ('auto', 12))
+            self.assertEqual(self.config(parallel_jobs=1, threads=2)['settings']['threads'], 2)
+            with patch.object(batch.rm, 'cpu_limit', return_value=96):
+                self.assertEqual(self.config()['settings']['threads'], 64)
+        self.assertNotIn('mapme_group_size', self.config(jobs=self.base['jobs'][:1])['settings'])
+        self.assertNotIn('mapme_group_size', self.config(mapme_group_size='off')['settings'])
+        with self.assertRaisesRegex(HistoryError, 'mapme_resume_from'):
+            self.config(mapme_group_size='off', mapme_resume_from='.')
+
+    def test_explicit_parallel_jobs_and_config_boundaries(self):
+        # Legacy requests for separate, concurrent processes retain their meaning.
         self.assertNotIn('mapme_group_size', self.config()['settings'])
         for size in (1, 32, 'auto'):
             self.assertEqual(self.config(mapme_group_size=size)['settings']['mapme_group_size'], size)
@@ -107,7 +122,7 @@ class BatchGroupingTests(unittest.TestCase):
         batch.save(previous/mapme_groups.JOURNAL, dict(schema_version=1, mapme_version=adapter.VERSION, groups=[]))
         settings = self.config(mapme_group_size=1, mapme_resume_from='Mapping/previous')['settings']
         self.assertEqual(settings['mapme_resume_from'], str(previous))
-        for version in ('0.2.15', '0.2.16', '0.2.17'):
+        for version in ('0.2.15', '0.2.16', '0.2.17', '0.2.18'):
             batch.save(previous/mapme_groups.JOURNAL, dict(schema_version=1, mapme_version=version, groups=[]))
             with self.subTest(version=version), self.assertRaisesRegex(HistoryError, version + '.*mapme_resume_from'):
                 self.config(mapme_group_size=1, mapme_resume_from='Mapping/previous')
@@ -122,12 +137,28 @@ class BatchGroupingTests(unittest.TestCase):
             self.assertEqual([c['label'] for c in job['commands']].count('map'), 1)
         self.finish(3)
 
+    def test_automatic_group_respects_cpu_refresh_and_rejects_insufficient_memory_before_index(self):
+        plan = self.config(parallel_jobs=1, threads=12)
+        budget = batch.mapping.resource_budget
+        with patch.object(batch.rm, 'snapshot', return_value=dict(effective_available_bytes=4096*1024**2)), \
+             patch.object(batch.rm, 'cpu_limit', side_effect=[6, 8, 2]):
+            first = budget(self.root, plan)
+            second = budget(self.root, plan, previous=first)
+            last = budget(self.root, plan, previous=second)
+            self.assertEqual([p['mapper_threads'] for p in (first, second, last)], [6, 6, 2])
+            self.assertTrue(all(p['workers'] == 1 for p in (first, second, last)))
+        with patch.object(batch.rm, 'snapshot', return_value=dict(effective_available_bytes=768*1024**2)):
+            with self.assertRaisesRegex(batch.rm.ResourceError, '273'):
+                budget(self.root, plan)
+        report = read_json(self.root/'resource-budget.json')
+        self.assertEqual((report['stage'], report['evidence']['memory_level']), ('preflight', 'blocked'))
+
     def test_changed_resume_version_rejected_before_start(self):
         journal = self.root/'previous'/mapme_groups.JOURNAL
         batch.save(journal, dict(schema_version=1, mapme_version=adapter.VERSION, groups=[]))
         self.prepare(mapme_group_size='auto', mapme_resume_from='previous')
-        batch.save(journal, dict(schema_version=1, mapme_version='0.2.17', groups=[]))
-        with self.assertRaisesRegex(HistoryError, '0.2.17.*mapme_resume_from'):
+        batch.save(journal, dict(schema_version=1, mapme_version='0.2.18', groups=[]))
+        with self.assertRaisesRegex(HistoryError, '0.2.18.*mapme_resume_from'):
             batch.run(self.plan, str(self.conda))
         self.assertFalse((self.directory/'.mapme-started').exists())
         self.assertFalse((self.directory/'commands-executed.json').exists())
@@ -220,7 +251,9 @@ class BatchGroupingTests(unittest.TestCase):
 
     @unittest.skipUnless(SAMTOOLS, 'Requires SAMtools')
     def test_real_samtools_sort_verify_and_merge_after_the_whole_group(self):
-        plan = self.prepare(mapme_index=self.index.name, mapme_group_size='auto')
+        plan = self.prepare(mapme_index=self.index.name, parallel_jobs=1)
+        self.assertNotIn('mapme_group_size', read_json(self.directory/'requested-config.json'))
+        self.assertEqual(plan['settings']['mapme_group_size'], 'auto')
         for job in plan['jobs']:
             self.assertFalse((self.directory/job['directory']/'inputs/reference.fa').exists())
             self.assertNotIn('map', [cmd['label'] for cmd in job['commands']])
@@ -235,6 +268,7 @@ class BatchGroupingTests(unittest.TestCase):
             self.assertEqual(index.resolve(), self.index)
             self.assertEqual(kwargs['group_size'], 'auto')
             self.assertEqual(kwargs['memory_mb'], 3072)
+            self.assertEqual((kwargs['threads'], kwargs['pipeline_threads']), (2, 3))
             group = dict(id='G0001', lanes=[lane['id'] for lane in lanes], status='running')
             batch.save(root/mapme_groups.JOURNAL, dict(groups=[group]))
             work = root/'groups/G0001/work'
@@ -257,11 +291,14 @@ class BatchGroupingTests(unittest.TestCase):
             batch.save(root/mapme_groups.JOURNAL, dict(groups=[group]))
             return group['lanes']
 
-        with patch.object(mapme_groups, 'execute', fake_group), patch.object(adapter, 'read_summary', return_value=receipt):
+        with patch.object(mapme_groups, 'execute', fake_group), patch.object(adapter, 'read_summary', return_value=receipt), \
+             patch.object(batch.rm, 'cpu_limit', return_value=2):
             report = self.execute(0)
         self.assertEqual([j['status'] for j in report['jobs']], ['succeeded','succeeded'])
         self.assertEqual(report['merge']['primary_mapped'], 2)
         self.assertEqual(read_json(self.directory/'resource-budget.json')['workers'], 1)
+        argv = next(c['argv'] for c in read_json(self.directory/'commands-executed.json') if c['label'] == 'merge')
+        self.assertEqual(argv[argv.index('-@')+1], '1')
         self.assertEqual(len(list(self.directory.rglob(batch.BAM))), 2)
         self.assertEqual(len(list(self.directory.rglob(batch.BAM+'.csi'))), 2)
         combined = subprocess.check_output([SAMTOOLS,'view','-h',self.directory/'combined.bam'], text=True)

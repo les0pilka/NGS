@@ -1,4 +1,4 @@
-"""Benchmark NGSMe MappingRun with 400 synthetic pairs and the external MapMe v1 model.
+"""Benchmark NGSMe MappingRun on a synthetic control or the frozen GRCh38 P3 panel.
 
 Requires Python 3.11+, a sibling MapMe checkout, the matching MapMe executable and SAMtools.
 Run with --binary PATH --samtools PATH --out NEW_DIRECTORY. All run folders are retained.
@@ -11,9 +11,10 @@ from fractions import Fraction
 import hashlib
 import os
 from pathlib import Path
+import shutil
 from statistics import median
 import sys
-from time import perf_counter_ns
+from time import monotonic_ns, perf_counter_ns
 from unittest.mock import patch
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -67,7 +68,7 @@ def prepare_point(args, project, count, identity, tools):
     plans = {}
     for arm in 'SG':
         path = project/f'config-{arm}.json'
-        atomic(path, encoded(config if arm == 'S' else dict(config, mapme_group_size=count), True))
+        atomic(path, encoded(dict(config, mapme_group_size='off' if arm == 'S' else count), True))
         plan = genome_plan.prepare(path, project, tools, 'unused')
         genome_plan.validate_mapper_version(plan)
         plans[arm] = plan
@@ -113,18 +114,19 @@ def command_times(root):
     return dict(totals)
 
 
-def verify(sam, run, bam, rows, names, identity, arm):
+def verify(sam, run, bam, rows, names, identity, arm, *, single_group=True):
     """Independently decode native, sorted, merged and BAI-retrieved records."""
     root = run.root
     checkpoints_during_map = 0
     if arm == 'G':
         journal = read_json(root/mapme_groups.JOURNAL)
-        require(len(journal['groups']) == 1, 'Resource limits split this control across multiple manifests')
-        group, = journal['groups']
-        require(group['lanes'] == list(names) and group['lanes_mapped'] == len(rows)
-                and not group['lanes_reused'], 'Unexpected group composition or reuse')
-        checkpoints_during_map = sum(c['mapper_running'] for c in group['checkpoints'])
-        folders = [root/'groups'/group['id']/'work']
+        groups = journal['groups']
+        require(not single_group or len(groups) == 1, 'Resource limits split this control across multiple manifests')
+        require([lane for g in groups for lane in g['lanes']] == list(names)
+                and all(g['lanes_mapped'] == len(g['lanes']) and not g['lanes_reused'] for g in groups),
+                'Unexpected group composition or reuse')
+        checkpoints_during_map = sum(c['mapper_running'] for g in groups for c in g['checkpoints'])
+        folders = [root/'groups'/g['id']/'work' for g in groups]
     else:
         folders = [root/'jobs'/gid/'work' for gid in names]
     observed, mapped = {}, []
@@ -263,14 +265,131 @@ def assess(report):
     return report
 
 
+class DirectRun(MappingRun):
+    """Use real executables without charging environment activation to each stage."""
+    def __init__(self, directory, plan):
+        super().__init__(directory, plan)
+        self.sort_intervals = {}
+
+    def command(self, cmd):
+        return cmd['argv']
+
+    def sort_mapme(self, runner, job, source, bam):
+        start = monotonic_ns()
+        super().sort_mapme(runner, job, source, bam)
+        self.sort_intervals[job['id']] = (start, monotonic_ns())
+
+    def overlap(self, groups):
+        """Count intersection with native input work, excluding process teardown."""
+        count = elapsed = 0
+        for group in groups:
+            summary = read_json(self.root/'groups'/group['id']/'work'/native.SUMMARY)
+            first = summary['first_input_started_monotonic_ns']
+            last = summary['last_bam_closed_monotonic_ns']
+            for lane in group['lanes']:
+                begin, end = self.sort_intervals[lane]
+                overlap = max(0, min(end, last) - max(begin, first))
+                count += int(overlap > 0)
+                elapsed += overlap
+        return dict(overlapping_sort_stages=count, overlap_seconds=elapsed/1e9)
+
+
+def scheduled_panel(args, tools, rows, identity):
+    """Keep P3 data and the ready index identical across schedules. No cache manipulation."""
+    project = args.out/'control'
+    raw = project/'FastQ'
+    raw.mkdir(parents=True)
+    sample = 'P3'
+    for i, row in enumerate(rows, 1):
+        gid = f'J{i:04}'
+        row.update(input_set_id=gid, read_group_id=gid, sample_id=sample)
+        for key in ('r1', 'r2'):
+            dest = raw/f'{gid}_{key.upper()}.fastq.gz'
+            shutil.copyfile(row[key], dest)
+            row[key] = str(dest)
+    names, hashes = lanes.fastq_identity(rows, identity['pairs'])
+    config = dict(schema_version='2.0.0', mapper='mapme', mode='pe', sample_id=sample,
+                  reference=str(args.reference), mapme_index=str(args.index), trimmer='cutadapt',
+                  caller='freebayes', bqsr='skip', save_space=False,
+                  read_libraries={r['read_group_id']: r['library_id'] for r in rows})
+    report = dict(ngsme=NGSME_VERSION, mapme=native.VERSION, identity=identity, reads=2*identity['pairs'],
+                  input_hashes=hashes, trials=[], scope='MappingRun through indexed BAM with a prepared index. '
+                  'Includes reference checks and sorting. Excludes config preparation, Conda, QC and calling. '
+                  'Monotonic wall time, no cache eviction. Only MapMe.')
+    oracle = None
+    for cpu, size in args.schedule:
+        dest = project/f'trial-{len(report["trials"])+1}'
+        dest.mkdir()
+        cfg = dict(config, resources=dict(cpu=cpu, memory_mb=8192, sort_memory_mb=128))
+        if size != 'default':
+            cfg['mapme_group_size'] = size
+        path = dest/'config.json'
+        atomic(path, encoded(cfg, True))
+        plan = genome_plan.prepare(path, project, tools, 'unused')
+        genome_plan.validate_mapper_version(plan)
+        expected = 'auto' if size == 'default' else size
+        require(plan.get('mapme_group_size', 'off') == expected, 'Unexpected schedule')
+        selected = {}
+        for job, row in zip(plan['jobs'], rows, strict=True):
+            gid = job['id']
+            require(gid == row['input_set_id'] and job['roles'] == {'R1':row['r1'], 'R2':row['r2']},
+                    'Unexpected lane identity')
+            selected[gid] = dict(dataset_id=gid, roles=job['roles'], read_count=names[gid]['pairs']*2,
+                                 signatures={p:calling.signature(p) for p in job['roles'].values()})
+        run = DirectRun(dest/'mapping', plan)
+        with (dest/'console.log').open('x') as log, redirect_stdout(log):
+            start = perf_counter_ns()
+            bam = run.run(selected)
+            elapsed = perf_counter_ns() - start
+        grouped = size != 'off'
+        evidence, total, stats = verify(args.samtools, run, bam, rows, names, identity,
+                                         'G' if grouped else 'S', single_group=False)
+        if oracle is None:
+            oracle = evidence
+            report.update(total=total, records_sha256=stats['records_sha256'])
+        lanes.compare(oracle, evidence)
+        require(report['total'] == total and report['records_sha256'] == stats['records_sha256'],
+                'Mapping records or MAPQ counters changed between schedules')
+        if grouped:
+            groups = read_json(run.root/mapme_groups.JOURNAL)['groups']
+            sizes = [len(g['lanes']) for g in groups]
+            threads = [g['mapper_threads'] for g in groups]
+        else:
+            groups = []
+            sizes = [1]*len(rows)
+            threads = [stats['mapper']['threads']]*len(rows)
+        require(set(run.sort_intervals) == set(names), 'Missing per-lane sort interval')
+        require(stats['mapper']['index_loads'] == len(sizes), 'Expected exactly one load per process')
+        report['trials'].append(dict(cpu_cap=cpu, requested=size, lanes_per_process=sizes, mapper_threads=threads,
+                                     seconds=elapsed/1e9, indexed_records=stats['indexed_records'],
+                                     records_sha256=stats['records_sha256'], mapper=stats['mapper'],
+                                     **run.overlap(groups)))
+        print(f'{cpu} CPU, {size}, groups {sizes}, threads {threads}, {elapsed/1e9:.3f} s', flush=True)
+    atomic(args.out/'schedule.json', encoded(report, True))
+
+
+def schedule_arg(s):
+    cpu, _, size = s.partition('/')
+    if not cpu.isdigit() or not 1 <= int(cpu) <= 64 or (
+            size not in ('off', 'default') and not (size.isdigit() and 1 <= int(size) <= 32)):
+        raise argparse.ArgumentTypeError('Use CPU/default, CPU/off or CPU/size')
+    return int(cpu), int(size) if size.isdigit() else size
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for flag in ('binary', 'samtools', 'out'):
         parser.add_argument('--'+flag, type=lambda value:Path(value).expanduser().resolve(), required=True)
     parser.add_argument('--repeats', type=int, default=8, help='paired trials per cache mode and lane count')
     parser.add_argument('--cache', choices=('both','cold','warm'), default='both')
-    parser.set_defaults(panel=None)
+    for flag in ('reference','index','panel'):
+        parser.add_argument('--'+flag, type=lambda path:Path(path).resolve(strict=True))
+    parser.add_argument('--schedule', type=schedule_arg, nargs='+',
+                        help='P3 only, e.g. 12/off 12/2 12/default 7/default')
     args = parser.parse_args()
+    if any((args.panel,args.index,args.reference,args.schedule)) and not all(
+            (args.panel,args.index,args.reference,args.schedule)):
+        parser.error('P3 requires --panel, --index, --reference and --schedule together')
     modes = ['cold','warm'] if args.cache == 'both' else [args.cache]
     cold_supported = hasattr(os, 'posix_fadvise') and hasattr(os, 'POSIX_FADV_DONTNEED')
     if args.repeats < 1 or ('cold' in modes and not cold_supported):
@@ -280,8 +399,10 @@ def main():
              for key, path in [('mapme', args.binary), ('samtools', args.samtools)]}
     native.check_plan_version(tools)
     args.out.mkdir(parents=True, exist_ok=False)
-    _, _, identity = lanes.prepare(args)
+    rows, _, identity = lanes.prepare(args)
     identity['samtools_sha256'] = digest(args.samtools)
+    if args.panel:
+        return scheduled_panel(args, tools, rows, identity)
     with synthetic_model(identity):
         points = [benchmark(args, tools, identity, count, modes) for count in (1, 8)]
     for field in ('total', 'without_rg_sha256'):

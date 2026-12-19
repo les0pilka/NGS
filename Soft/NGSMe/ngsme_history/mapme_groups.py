@@ -1,5 +1,5 @@
 """One CPU MapMe per bounded manifest. Provisional lane work stays private until join."""
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import contextmanager
 import hashlib
@@ -17,17 +17,27 @@ from .validation import require
 JOURNAL = 'mapme-groups.json'
 MAX_LANES = 32
 MIB = 1024 ** 2
+# The producer can close the whole manifest while SAMtools is still working on
+# its first lane. Bound that backlog in auto mode, even on a large filesystem.
+AUTO_BAM_BYTES = 8 * 1024 * MIB
+WORK_COPIES = 4
 QUALITY = ('mapped', 'unmapped', 'mapped_mapq0', 'mapped_ge20', 'mapped_ge30')
 IDENTITY = ('policy', 'model_id', 'model_sha256', 'reference_binding', 'reference_identity')
 
 
-def options(cfg, mapper, base):
+def options(cfg, mapper, base, *, job_count=None, parallel_jobs=1):
+    """Resolve defaults only for new configurations, never for an existing plan."""
     if not {'mapme_group_size', 'mapme_resume_from'}.intersection(cfg):
+        if mapper == 'mapme' and job_count is not None and job_count > 1 and parallel_jobs == 1:
+            return dict(mapme_group_size='auto')
         return {}
     require(mapper == 'mapme', 'Группировка дорожек поддерживается только для MapMe')
     size = cfg.get('mapme_group_size')
+    if job_count is not None and size == 'off':
+        require('mapme_resume_from' not in cfg, 'mapme_resume_from несовместим с mapme_group_size=off')
+        return {}  # The absence of a group size in a frozen plan selects individual processes.
     require(size == 'auto' or type(size) is int and 1 <= size <= MAX_LANES,
-            'mapme_group_size должен быть auto или целым числом от 1 до 32')
+            'mapme_group_size должен быть auto, off или целым числом от 1 до 32')
     result = dict(mapme_group_size=size)
     if 'mapme_resume_from' in cfg:
         source = cfg['mapme_resume_from']
@@ -80,7 +90,7 @@ def _previous(root, source):
 def _estimated_bytes(lane):
     # Reserve space for native BAM, sorting runs, sorted lane and merged output.
     size = sum(Path(lane[k]).stat().st_size for k in ('r1', 'r2'))
-    return 4 * max(MIB, size, lane['reads'] * 256)
+    return WORK_COPIES * max(MIB, size, lane['reads'] * 256)
 
 
 def schedule(lanes, size, memory_mb, sort_mb, threads, free, previous=()):
@@ -90,6 +100,8 @@ def schedule(lanes, size, memory_mb, sort_mb, threads, free, previous=()):
     require(type(cap) is int and 1 <= cap <= MAX_LANES, 'Некорректный размер группы MapMe')
     # This is an upper bound on work kept together, not a RAM charge per FASTQ.
     cap = min(cap, max(1, memory_mb // 256))
+    # A single large lane may exceed this target, but never the actual free space.
+    target = min(free, WORK_COPIES * AUTO_BAM_BYTES) if size == 'auto' else free
     # Keep old group starts when the budget grows. A reduced budget may
     # split a group, but its matching prefix still has the original ordinals.
     starts = {ids[0] for ids in previous}
@@ -98,7 +110,7 @@ def schedule(lanes, size, memory_mb, sort_mb, threads, free, previous=()):
     for lane in lanes:
         estimate = _estimated_bytes(lane)
         require(estimate <= free, f"Недостаточно места для дорожки {lane['id']} MapMe")
-        if not chunks or lane['id'] in starts or len(chunks[-1]) == cap or cost + estimate > free:
+        if not chunks or lane['id'] in starts or len(chunks[-1]) == cap or cost + estimate > target:
             chunks.append([])
             cost = 0
         chunks[-1].append(lane)
@@ -232,6 +244,8 @@ def _command(work, group, settings, tools, reference, index, previous, entry):
                   mapme_memory_mb=entry['mapper_memory_mb'], sort_memory_mb=entry['sort_memory_mb'])
     cmd = next(c for c in mapping.commands(config, work, tools) if c['label'] == 'map')
     cmd['lane_ids'] = entry['lanes']
+    cmd['group'] = {key: entry[key] for key in
+                    ('id', 'lanes', 'mapper_threads', 'mapper_memory_mb', 'overlap', 'pipeline_threads')}
     cmd['argv'].extend(['--lane-checkpoints', '--diagnostic-pairs', '0'])
     cmd['expected'].extend(str(work/native.OUTPUT/f'alignments/{i:06}.bam') for i in range(2, len(group)+1))
     ids = tuple(entry['lanes'])
@@ -240,6 +254,13 @@ def _command(work, group, settings, tools, reference, index, previous, entry):
         cmd['argv'].extend(['--resume-from', str(prior)])
         entry['resume_from'] = str(prior)
     return cmd
+
+
+def group_message(group):
+    sorting = (f"параллельная сортировка, потоков {group['pipeline_threads']}" if group['overlap']
+               else 'сортировка после картирования группы')
+    return (f"MapMe {group['id']} · дорожек {len(group['lanes'])}, потоков MapMe {group['mapper_threads']}, "
+            f"лимит RAM {group['mapper_memory_mb']} МиБ · {sorting}")
 
 
 def _sample_usage(root, log):
@@ -320,6 +341,8 @@ def execute(root, lanes, settings, tools, reference, index, *, group_size, resum
                group_size=group_size, memory_mb=memory_mb, threads=threads, disk_free_start=free,
                disk_free_min=free, disk_reserve_bytes=reserve, lanes_total=len(lanes),
                sampled_usage=dict(samples=0, partial_samples=0))
+    if group_size == 'auto':
+        log['auto_bam_target_bytes'] = AUTO_BAM_BYTES
     journal = root/JOURNAL
 
     def save():
@@ -336,13 +359,21 @@ def execute(root, lanes, settings, tools, reference, index, *, group_size, resum
     save()
     result = []
     try:
-        chunks = schedule(lanes, group_size, memory_mb, sort_memory_mb, threads, space(), previous)
-        for number, group in enumerate(chunks, 1):
-            name = f'G{number:04}'
+        chunks = deque(schedule(lanes, group_size, memory_mb, sort_memory_mb, threads, space(), previous))
+        while chunks:
+            group = chunks.popleft()
+            name = f'G{len(log["groups"])+1:04}'
             work = root/'groups'/name/'work'
             out = work/native.OUTPUT
             estimated = sum(_estimated_bytes(lane) for lane in group)
-            require(space() >= estimated, f'Недостаточно свободного места для группы MapMe {name}')
+            available = space()
+            if estimated > available:
+                # Earlier groups keep their checkpoints for recovery. Re-evaluate
+                # this still-unstarted manifest against the remaining disk budget.
+                group, *later = schedule(group, group_size, memory_mb, sort_memory_mb, threads, available, previous)
+                chunks.extendleft(reversed(later))
+                estimated = sum(_estimated_bytes(lane) for lane in group)
+                require(space() >= estimated, f'Недостаточно свободного места для группы MapMe {name}')
             sort_reserve = sort_memory_mb + 128
             # addreplacerg | sort, or view | namespace_records | sort in batch mode.
             overlap = len(group) > 1 and threads > pipeline_threads and memory_mb - sort_reserve >= 512
@@ -369,9 +400,12 @@ def execute(root, lanes, settings, tools, reference, index, *, group_size, resum
                         space()
                         record, bam, metrics = _checkpoint(out, lane, ordinal)
                         records.append(record)
+                        # The runner may still be checking the private index or
+                        # waiting for Conda after MapMe has already finished.
+                        running = not future.done() and read_json(_regular(work/native.RUN)).get('status') == 'running'
                         timing = dict(lane=lane['id'], reused=record['reused'], bam_bytes=bam.stat().st_size,
                                       bam_sha256=record['bam_sha256'], pairs=record['pairs_read'],
-                                      ready_s=round(monotonic() - group_start, 6), mapper_running=not future.done())
+                                      ready_s=round(monotonic() - group_start, 6), mapper_running=running)
                         entry['checkpoints'].append(timing)
                         save()
                         result.append(process_lane(lane, bam, metrics))

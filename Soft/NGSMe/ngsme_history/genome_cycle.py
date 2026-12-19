@@ -61,6 +61,8 @@ def wizard(project, base, dest, window=None):
             cfg['read_libraries']={j['id']:ask('Библиотека для '+read_names(j['roles'],project/'FastQ')) for j in jobs}
     if mapper == 'mapme':
         cfg.update(platform='illumina', library='dna')
+        if len(jobs) > 1:
+            cfg['mapme_group_size'] = 'auto'
     else:
         cfg['platform']=ask('Платформа: illumina / ont / pacbio-hifi / pacbio-clr','illumina').lower()
         cfg['library']=ask('Библиотека: dna / rna','dna').lower()
@@ -165,8 +167,11 @@ def preview(plan):
         if 'mapme_group_size' in plan:
             size = plan['mapme_group_size']
             limit = 'автоматически' if size == 'auto' else ('1' if size == 1 else f'до {size}')
-            print(f'Экспериментальный режим MapMe · дорожек на процесс — {limit}. '
+            print(f'Группы MapMe · дорожек на процесс — {limit}. '
                   'После каждой дорожки сохраняется контрольная точка.')
+            if size != 1 and len(plan['jobs']) > 1:
+                print('При достаточном числе потоков и объёме RAM SAMtools сортирует готовый BAM '
+                      'во время картирования следующих дорожек.')
             if plan.get('mapme_resume_from'):
                 print('Проверка контрольных точек предыдущего запуска в', plan['mapme_resume_from'])
         print(plan['mapq_warning'])
@@ -203,6 +208,9 @@ def preview(plan):
                 cap = plan.get('limits', {}).get('seqmap_memory_mb')
                 if cap is not None:
                     print(f"Заданный предел SeqMap · {cap} МиБ на процесс.")
+            elif 'mapme_group_size' in plan:
+                print(f"MapMe и сортировка · до {value['mapper_threads']} потоков и "
+                      f"{value['estimated_job_mb']} МиБ RAM на группу.")
             else:
                 print(f"Картирование · заданий одновременно {value['parallel_jobs']}, "
                       f"потоков на задание {value['mapper_threads']}, около {value['estimated_job_mb']} МиБ RAM на задание.")

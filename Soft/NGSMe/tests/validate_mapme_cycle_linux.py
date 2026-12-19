@@ -62,7 +62,7 @@ def main():
                   trimmer='cutadapt', mapper='mapme', caller='freebayes', save_space=True,
                   metadata={'platform':'Illumina','study_type':'WGS'}, resources={'cpu':3,'memory_mb':6144})
     if args.grouped:
-        config.update(mapme_group_size='auto', read_libraries={'J0001': 'LIB_A', 'J0002': 'LIB_B'})
+        config.update(read_libraries={'J0001': 'LIB_A', 'J0002': 'LIB_B'})
         config['resources']['cpu'] = 4
         for role in (1, 2):
             source = raw/f'sample_R{role}.fastq.gz'
@@ -113,6 +113,7 @@ def main():
     assert int(row['mapped_reads']) == evidence['bam_records']
     verification = json.loads((folder/'reports/Mapping/verification.json').read_text())
     if args.grouped:
+        assert plan['mapme_group_size'] == 'auto'
         ledger = Path(verification['mapme_groups_file'])
         assert ledger.read_bytes() == (folder/'reports/Mapping/mapme-groups.json').read_bytes()
         info = json.loads(ledger.read_text())

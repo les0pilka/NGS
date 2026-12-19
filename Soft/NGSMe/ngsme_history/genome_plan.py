@@ -153,7 +153,7 @@ def prepare(config, project, tools, conda, *, resource_log=None):
     require(tool in TRIMMERS and mapper in PROFILES and caller in FIELDS,'Неизвестная программа')
     options = cfg.get('mapping_options', {})
     require(isinstance(options, dict), 'mapping_options должен быть объектом')
-    mapper_choice = mapme_groups.options(cfg, mapper, base)
+    mapper_choice = {}
     if 'bqsr' not in cfg:
         cfg['bqsr'] = bqsr_mode(cfg, project)
         if cfg['bqsr'] == 'skip':
@@ -168,6 +168,7 @@ def prepare(config, project, tools, conda, *, resource_log=None):
     require(all(32<=ord(ch)<=126 for ch in sample) and '\\' not in sample,'SM в SAM должен содержать печатные ASCII-символы без обратной косой черты')
     require(type(cfg.get('save_space',False)) is bool,'save_space: true или false')
     jobs=raw_jobs(project,cfg.get('mode','auto'))
+    mapper_choice.update(mapme_groups.options(cfg, mapper, base, job_count=len(jobs)))
     libraries=cfg.get('read_libraries',{})
     require(isinstance(libraries,dict) and libraries.keys()<={j['id'] for j in jobs},'Неизвестная дорожка в read_libraries')
     for job in jobs:

@@ -43,9 +43,16 @@ def config(path):
     sample=mapping.text(common.get('sample_id'),'sample_id')
     parallel=mapping.integer(common.pop('parallel_jobs',1),1,64,'parallel_jobs')
     base = Path(path).resolve().parent
-    options = mapme_groups.options(raw, common.get('tool'), base)
-    for key in options:
-        common.pop(key)
+    if jobs is None:
+        jobs=[{k:common.pop(k) for k in ('r1','r2') if k in common}]
+    else:
+        require(not ('r1' in common or 'r2' in common),'Используйте jobs либо одиночные r1/r2')
+    require(isinstance(jobs,list) and 1<=len(jobs)<=256,'Нужно 1–256 заданий')
+    options = mapme_groups.options(raw, common.get('tool'), base, job_count=len(jobs), parallel_jobs=parallel)
+    common.pop('mapme_group_size', None)
+    common.pop('mapme_resume_from', None)
+    if options.get('mapme_group_size', 1) != 1 and len(jobs) > 1 and 'threads' not in common:
+        common['threads'] = min(64, rm.cpu_limit())
     if 'mapme_index' in common:
         require(common.get('tool') == 'mapme', 'mapme_index поддерживается только для MapMe')
         index_dir = (base / Path(mapping.text(common.pop('mapme_index'), 'mapme_index')).expanduser()).resolve()
@@ -57,11 +64,6 @@ def config(path):
         options['mapme_index'] = str(index_dir)
     if common.get('tool') == 'mapme':
         require(sample.isascii(), 'MapMe: sample_id должен состоять из печатных ASCII-символов')
-    if jobs is None:
-        jobs=[{k:common.pop(k) for k in ('r1','r2') if k in common}]
-    else:
-        require(not ('r1' in common or 'r2' in common),'Используйте jobs либо одиночные r1/r2')
-    require(isinstance(jobs,list) and 1<=len(jobs)<=256,'Нужно 1–256 заданий')
     normalized=[];used=set()
     for index,job in enumerate(jobs,1):
         require(isinstance(job,dict) and not job.keys()-{'r1','r2','sample_id','label','library_id'},'Некорректное задание')
@@ -543,6 +545,9 @@ def run_mapme_groups(pool, budget):
         publish_mapme_groups(pool, jobs, staged)
         # The group scheduler already deducts the concurrent sort from this budget.
         with pool.reserve(Path(work).parent.name):
+            if 'group' in cmd:
+                pool.phase = mapme_groups.group_message(cmd['group'])
+                print(now(), pool.phase, flush=True)
             for identifier in cmd['lane_ids']:
                 start(identifier)
             Runner(pool).command(cmd['label'], cmd['argv'], cmd['prefix'], work, cmd['stdout'],
@@ -563,7 +568,8 @@ def run_mapme_groups(pool, budget):
         completed = mapme_groups.execute(
             root, lanes, settings, plan['tools'], root/'inputs/reference.fa', root/mapme_adapter.INDEX,
             group_size=settings['mapme_group_size'], resume_from=settings.get('mapme_resume_from'),
-            memory_mb=budget['index_mib'], sort_memory_mb=settings['sort_memory_mb'], threads=settings['threads'],
+            memory_mb=budget['per_process_mib'], sort_memory_mb=settings['sort_memory_mb'],
+            threads=budget['mapper_threads'],
             minimum_free_mb=256, run_map=run_map, process_lane=process_lane, check=pool.check, stop=stop,
             pipeline_threads=3)
         require(completed == list(jobs), 'MapMe подтвердил не все дорожки в порядке манифеста')
@@ -667,6 +673,8 @@ def run(plan_path,conda):
         if grouped:
             pool.phase = 'Картирование групп MapMe'
             run_tasks(pool, 1, run_mapme_groups, [(pool, budget)])
+            # SAMtools merge also uses the approved post-index thread count.
+            plan = dict(plan, settings=dict(s, threads=budget['mapper_threads']))
         else:
             pool.phase = f"Картирование · одновременно до {workers} из {s['parallel_jobs']} заданий"
             run_tasks(pool, workers, run_job, [(pool, job, budget) for job in plan['jobs']])

@@ -461,6 +461,15 @@ def native_policy(tool, budget, threads, sort_memory_mb, *, grouped=False):
     ram = budget['memory_mb']
     amount = budget['per_process_mib']
     if tool == 'mapme':
+        if grouped:
+            # The group command is generated at execution time. Both the mapper
+            # and its concurrent SAMtools pipeline must fit the live CPU quota.
+            threads = min(threads, cpu)
+            minimum = max(273, sort_memory_mb + 128)
+            if amount < minimum:
+                raise ResourceError(f'Группа MapMe с сортировкой требует не менее {minimum} МиБ, '
+                                    f'после резерва доступно {amount} МиБ.',
+                                    **budget, phase='mapping', required_mb=minimum, memory_level='blocked')
         amount = max(amount, 128 + sort_memory_mb * (1 if grouped else threads))
     elif tool == 'seqmap':
         threads = 1

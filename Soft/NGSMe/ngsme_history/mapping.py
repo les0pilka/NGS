@@ -387,8 +387,11 @@ def resource_budget(directory, plan, *, use_gem_index=False, previous=None):
             else:
                 budget = rm.refresh(previous, index_bytes=index_bytes)
         if tool in ('mapme', 'seqmap'):
-            budget = rm.native_policy(tool, budget, settings.get('threads', 1), settings.get('sort_memory_mb', 256),
-                                      grouped='mapme_group_size' in settings)
+            grouped = 'mapme_group_size' in settings
+            threads = settings.get('threads', 1)
+            if grouped and previous is not None:
+                threads = min(threads, previous['mapper_threads'])
+            budget = rm.native_policy(tool, budget, threads, settings.get('sort_memory_mb', 256), grouped=grouped)
     except (HistoryError, OSError) as exc:
         save(directory/'resource-budget.json', dict(report, error=str(exc), evidence=getattr(exc, 'evidence', {})))
         raise

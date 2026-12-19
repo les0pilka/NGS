@@ -10,7 +10,7 @@ import sys
 import tempfile
 import threading
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from ngsme_history import calling, genome_cycle, genome_plan, mapme_adapter, mapme_groups
 from ngsme_history.cycle_results import mapme_reports
@@ -41,7 +41,7 @@ class GroupedGenomeTests(unittest.TestCase):
         config = self.project/'config.json'
         config.write_text(json.dumps(dict(schema_version='2.0.0', mapper='mapme', sample_id='S',
                               caller='freebayes', trimmer='cutadapt', reference=self.ref.name,
-                              read_libraries={'J0001':'L1', 'J0002':'L2'}, **options)))
+                              read_libraries={f'J{i:04}':f'L{i}' for i in range(1, min(2, count)+1)}, **options)))
         with patch.object(mapme_adapter, 'REFERENCE_SHA256', digest(self.ref)), \
              patch.object(genome_plan.seqmap, 'memory_available_bytes', return_value=(2048*1024**2, None)):
             return genome_plan.prepare(config, self.project, self.tools, 'conda')
@@ -61,8 +61,35 @@ class GroupedGenomeTests(unittest.TestCase):
                                  signatures={p:calling.signature(p) for p in roles.values()})
         return run, selected
 
-    def test_opt_in_and_frozen_plan(self):
-        self.assertNotIn('mapme_group_size', self.prepare())
+    def test_single_lane_retains_the_individual_route(self):
+        self.assertNotIn('mapme_group_size', self.prepare(count=1))
+        self.assertEqual(self.prepare(count=1, mapme_group_size='auto')['mapme_group_size'], 'auto')
+
+    def test_wizard_saves_auto_only_with_multiple_pairs(self):
+        def read(prompt, default, choices, notice):
+            for value in ('cutadapt', 'mapme', 'freebayes', 'skip'):
+                if value in choices:
+                    return value
+            if 'референс FASTA' in prompt:
+                return str(self.ref)
+            if '(SM)' in prompt:
+                return 'S'
+            return str(default or ('1' if choices else ''))
+        window = Mock()
+        window.read.side_effect = read
+        path = self.project/'wizard.json'
+        for count, size in ((1, None), (2, 'auto')):
+            self.prepare(count=count)
+            genome_cycle.wizard(self.project, self.project, path, window)
+            cfg = read_json(path)
+            self.assertEqual((cfg['mapper'], cfg['mode'], cfg.get('mapme_group_size')), ('mapme', 'pe', size))
+
+    def test_default_groups_and_frozen_plan(self):
+        self.assertEqual(self.prepare()['mapme_group_size'], 'auto')
+        separate = self.prepare(mapme_group_size='off')
+        self.assertNotIn('mapme_group_size', separate)
+        genome_plan.validate_mapper_version(separate)
+        self.assertNotIn('mapme_group_size', separate)
         for size in (1, 'auto', 32):
             plan = self.prepare(mapme_group_size=size)
             self.assertEqual(plan['mapme_group_size'], size)
@@ -70,7 +97,8 @@ class GroupedGenomeTests(unittest.TestCase):
                 genome_cycle.preview(plan)
             self.assertIn('контрольная точка', text.getvalue())
         for options in (dict(mapme_group_size=True), dict(mapme_group_size=0), dict(mapme_group_size=33),
-                        dict(mapme_group_size='1'), dict(mapme_resume_from='old/mapping')):
+                        dict(mapme_group_size='1'), dict(mapme_resume_from='old/mapping'),
+                        dict(mapme_group_size='off', mapme_resume_from='old/mapping')):
             with self.subTest(options=options), self.assertRaises(HistoryError):
                 self.prepare(**options)
         with self.assertRaises(HistoryError):
@@ -96,7 +124,7 @@ class GroupedGenomeTests(unittest.TestCase):
     def test_resume_from_previous_version_fails_before_reference_hash(self):
         source = self.project/'runs/old/mapping'
         source.mkdir(parents=True)
-        for version in ('0.2.15', '0.2.16', '0.2.17'):
+        for version in ('0.2.15', '0.2.16', '0.2.17', '0.2.18'):
             with self.subTest(version=version), patch.object(genome_plan, 'digest') as checksum:
                 log = dict(schema_version=1, mapme_version=version, groups=[])
                 (source/mapme_groups.JOURNAL).write_text(json.dumps(log))
@@ -205,7 +233,7 @@ class GroupedGenomeTests(unittest.TestCase):
 
     @unittest.skipUnless(SAMTOOLS, 'Requires SAMtools')
     def test_selected_lanes_mapped_only_merge_reports_and_cleanup(self):
-        run, selected = self.inputs(mapme_group_size='auto', save_space=True)
+        run, selected = self.inputs(save_space=True)
         run.contigs = {'chr1':64}
         retire = mapme_groups.cleanup
         def index():
@@ -218,6 +246,8 @@ class GroupedGenomeTests(unittest.TestCase):
             work = root/'groups/G0001/work'
             work.mkdir(parents=True)
             cmd = dict(prefix='/prefix', argv=['mapme','map'], lane_ids=[lane['id'] for lane in lanes])
+            cmd['group'] = dict(id='G0001', lanes=cmd['lane_ids'], mapper_threads=2, mapper_memory_mb=1024,
+                                overlap=True, pipeline_threads=2)
             with patch.object(calling.Runner, 'run', autospec=True) as call:
                 kw['run_map'](work, cmd)
                 self.assertEqual(call.call_args.args[0].work, work)
@@ -253,6 +283,7 @@ class GroupedGenomeTests(unittest.TestCase):
              patch.object(mapme_adapter, 'read_summary', lambda work:read_json(work/mapme_adapter.SUMMARY)):
             bam = run.run(selected)
         self.assertIn('После триммирования', text.getvalue())
+        self.assertIn('MapMe G0001 · дорожек 3, потоков MapMe 2', text.getvalue())
         self.assertEqual(list(run.root.rglob('*.bam')), [bam])
         stats = read_json(bam.parent/'verification.json')
         self.assertEqual((stats['input_reads'], stats['records'], stats['mapped_mapq0'], stats['mapped_ge30']),
@@ -267,6 +298,7 @@ class GroupedGenomeTests(unittest.TestCase):
         self.assertTrue(all((work/mapme_adapter.RUN).is_file() for _,_,work in reports))
         timeline = [json.loads(line)['event'] for line in run.timeline.read_text().splitlines()]
         self.assertEqual(timeline.count('mapping.started'), 3)
+        self.assertLess(timeline.index('mapme.group.started'), timeline.index('mapping.started'))
         self.assertEqual(timeline.count('mapping.verified'), 3)
         self.assertLess(timeline.index('mapme.groups.verified'), timeline.index('combined.published'))
         self.assertEqual(timeline.count('merge.verified'), 2)

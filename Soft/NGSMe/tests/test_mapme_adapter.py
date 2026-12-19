@@ -104,7 +104,7 @@ class MapMeAdapterTests(unittest.TestCase):
             adapter.verify_output(self.work,6)
         stats['reference_identity']['sha256'] = adapter.REFERENCE_SHA256
         del summary['runtime_workers']
-        for archived in ('0.2.12', '0.2.13', '0.2.14', '0.2.15', '0.2.16', '0.2.17'):
+        for archived in ('0.2.12', '0.2.13', '0.2.14', '0.2.15', '0.2.16', '0.2.17', '0.2.18'):
             previous_v2 = dict(summary, config={'mapme_version':archived})
             path.write_text(json.dumps(previous_v2))
             self.assertEqual(adapter.read_summary(self.work)['reference_sha256'], adapter.REFERENCE_SHA256)
@@ -150,7 +150,7 @@ class MapMeAdapterTests(unittest.TestCase):
     def test_old_single_plan_rejected_before_command_or_history_update(self):
         path = self.work/'mapping-plan.json'
         for banner in ('mapme 0.2.12', 'mapme 0.2.14', 'mapme 0.2.15', 'mapme 0.2.16',
-                       'mapme 0.2.17', None, 'mapme '+adapter.VERSION+' '):
+                       'mapme 0.2.17', 'mapme 0.2.18', None, 'mapme '+adapter.VERSION+' '):
             plan = dict(settings=dict(tool='mapme'), tools=dict(mapme=dict(version=banner)), commands=[{}])
             path.write_text(json.dumps(plan))
             ctx = dict(mapping_directory=str(self.work), mapping=dict(plan_sha256=mapping.digest(path)))
@@ -165,7 +165,7 @@ class MapMeAdapterTests(unittest.TestCase):
         plan_path = self.work/'mapping-plan.json'
         plan = dict(schema_version='2.0.0', directory=str(self.work), settings=dict(tool='mapme',sample_id='sample'),
                     jobs=[dict(sample_id='sample')], tools={'mapme':{'version':'mapme 0.2.9'}})
-        for older in ('0.2.9','0.2.10','0.2.11','0.2.12','0.2.15','0.2.16','0.2.17'):
+        for older in ('0.2.9','0.2.10','0.2.11','0.2.12','0.2.15','0.2.16','0.2.17', '0.2.18'):
             plan['tools']['mapme']['version'] = 'mapme ' + older
             plan_path.write_text(json.dumps(plan))
             with self.assertRaisesRegex(HistoryError, 'новый план'):

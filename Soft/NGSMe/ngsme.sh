@@ -10,7 +10,7 @@ set -o pipefail
 umask 077
 
 VERSION=0.6.9
-MAPME_VERSION=0.2.18
+MAPME_VERSION=0.2.19
 # Resolve the real entry file once, including PATH and symlink invocation.
 NGSME_ENTRY=${BASH_SOURCE[0]}
 [[ -f $NGSME_ENTRY ]] || NGSME_ENTRY=$(type -P -- "$NGSME_ENTRY")

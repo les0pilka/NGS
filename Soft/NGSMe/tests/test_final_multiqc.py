@@ -86,7 +86,7 @@ class FinalMultiQCTests(unittest.TestCase):
                                  reference_binding={'kind':'exact_fasta_sha256','sha256':mapme_adapter.REFERENCE_SHA256},
                                  reference_identity={'sha256':mapme_adapter.REFERENCE_SHA256}))
         self.assertFalse((jobs[0][2]/mapme_adapter.BAM).exists())
-        for version in ('0.2.12', '0.2.15', '0.2.16', '0.2.17', mapme_adapter.VERSION):
+        for version in ('0.2.12', '0.2.15', '0.2.16', '0.2.17', '0.2.18', mapme_adapter.VERSION):
             with self.subTest(version=version):
                 summary['config']['mapme_version'] = version
                 path.write_text(json.dumps(summary))

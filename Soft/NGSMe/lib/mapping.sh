@@ -662,6 +662,7 @@ from pathlib import Path
 out,base,tool,mode,selected,ref,org,assembly,sample,library,platform,threads,change,preset,parallel=sys.argv[1:]
 c=dict(tool=tool,mode=mode,jobs=json.load(open(selected,encoding='utf-8'))['jobs'],reference=str((Path(base)/Path(ref).expanduser()).resolve()),organism=org,
        assembly=assembly,sample_id=sample,library=library,platform=platform,threads=int(threads),parallel_jobs=int(parallel),options={})
+if tool=='mapme' and len(c['jobs'])>1: c['mapme_group_size']='auto'
 if change: c['options']['base_change']=change
 if preset and preset!='auto': c['options']['preset']=preset
 Path(out).write_text(json.dumps(c,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
@@ -675,7 +676,11 @@ PY
         line 16 'Индивидуальные результаты и проверенный общий файл будут сохранены.'
         line 17 "Профиль: ${preset:-стандартный}; конверсия: ${base:-нет}"
         [[ $tool != mapme ]] || line 17 'MapMe: short-pe, CPU, калиброванный MAPQ для каждого конца пары (GRCh38.p14).'
-        line 18 "До $parallel заданий одновременно. Потоков на задание: $threads."
+        if [[ $tool == mapme ]] && (( job_count > 1 )); then
+            line 18 "MapMe автоматически сгруппирует пары. До $threads потоков вместе с SAMtools."
+        else
+            line 18 "До $parallel заданий одновременно. Потоков на задание: $threads."
+        fi
         line 19 "${MAP_MODE_NOTICE:-SE/PE выбран пользователем.}"
         line "$((HEIGHT-2))" '[1] Запустить | [0] Отмена'
         if read_input 'Действие: ' && [[ $INPUT == 1 ]]; then

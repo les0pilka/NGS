@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 
-from ngsme_history import mapme_adapter, resource_manager
+from ngsme_history import mapme_adapter, mapping_batch, resource_manager
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -209,8 +209,30 @@ mapping_menu
         c=json.loads((self.root/'captured.json').read_text())
         self.assertEqual((c['tool'],c['mode'],c['library'],c['platform']),('mapme','pe','dna','illumina'))
         self.assertEqual(c['parallel_jobs'],1)
+        self.assertNotIn('mapme_group_size', c)
         self.assertIn('MapMe '+mapme_adapter.VERSION,p.stdout)
         self.assertIn('CPU, калиброванный MAPQ для каждого конца пары',p.stdout)
+
+    def test_mapme_menu_automatically_groups_two_pairs_without_an_extra_prompt(self):
+        for lane in ('A', 'B'):
+            for role in ('R1', 'R2'):
+                (self.root/f'{lane}_{role}.fq').write_text('@same\nACGT\n+\nIIII\n')
+        commands='''
+CURRENT_PROJECT="$TEST_ROOT"
+collect_targets() { FASTQ_FILES=("$TEST_ROOT"/{A,B}_R{1,2}.fq); }
+find_analyzer_python() { ANALYZER_PYTHON="$TEST_PYTHON"; return 0; }
+mapping_run_interactive() { cp -- "$1" "$TEST_ROOT/captured.json"; }
+mapping_menu
+'''
+        answers=['10','a','1',str(self.ref),'Homo sapiens','test assembly','HG001','1','']
+        p=self.bash(commands,'\n'.join(answers)+'\n')
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn('автоматически сгруппирует пары', p.stdout)
+        saved = json.loads((self.root/'captured.json').read_text())
+        self.assertEqual((saved['parallel_jobs'], saved['mapme_group_size']), (1, 'auto'))
+        plan = mapping_batch.config(self.root/'captured.json')
+        self.assertEqual(len(plan['jobs']), 2)
+        self.assertEqual(plan['settings']['mapme_group_size'], 'auto')
 
     def test_reference_catalog_manual_override(self):
         (self.root/'FASTA').mkdir(); (self.root/'FASTA/test.fa').touch()

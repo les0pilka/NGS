@@ -72,7 +72,7 @@ class GroupTests(unittest.TestCase):
         proof = dict(mapme_version=native.VERSION, mapq_model_sha256=native.MODEL_SHA256,
                      reference_sha256=native.REFERENCE_SHA256)
         if self.fault == 'old-checkpoint':
-            proof['mapme_version'] = '0.2.17'  # The checkpoint's own hash is valid.
+            proof['mapme_version'] = '0.2.18'  # The checkpoint's own hash is valid.
         with (work/native.MANIFEST).open() as stream:
             rows = list(csv.DictReader(stream, delimiter='\t'))
         self.assertEqual(cmd['lane_ids'], [r['input_set_id'] for r in rows])
@@ -159,7 +159,7 @@ class GroupTests(unittest.TestCase):
         work = self.lanes[-1]['work']
         path = work/native.SUMMARY
         data = read_json(path)
-        for version in ('0.2.15', '0.2.16', '0.2.17'):
+        for version in ('0.2.15', '0.2.16', '0.2.17', '0.2.18'):
             with self.subTest(version=version):
                 log['mapme_version'] = version
                 atomic(old/groups.JOURNAL, encoded(log))
@@ -246,6 +246,68 @@ class GroupTests(unittest.TestCase):
         self.assertEqual(len(groups.schedule(self.lanes, 'auto', 2048, 128, 2, 5*groups.MIB)), 2)
         with self.assertRaises(HistoryError):
             groups.schedule(self.lanes, 'auto', 300, 256, 2, 5*groups.MIB)
+
+    def test_auto_large_lanes_limit_backlog_without_splitting_one_lane(self):
+        # Eight million individual ends represent four million PE records per lane.
+        lanes = [dict(self.lanes[0], id=f'J{i:04}', reads=8_000_000) for i in range(1, 31)]
+        gib = 1024 * groups.MIB
+        def split(size='auto', memory_mb=19 * 1024, free=256*gib):
+            return groups.schedule(lanes, size, memory_mb, 128, 11, free)
+
+        chunks = split()
+        self.assertEqual([len(chunk) for chunk in chunks], [4]*7 + [2])
+        self.assertEqual([lane for chunk in chunks for lane in chunk], lanes)
+        self.assertEqual([len(chunk) for chunk in split(size=30)], [30])
+        self.assertEqual([len(chunk) for chunk in split(memory_mb=512)], [2]*15)
+        self.assertEqual([len(chunk) for chunk in split(free=16*gib)], [2]*15)
+        lanes[0]['reads'] = 40_000_000
+        self.assertEqual(len(split()[0]), 1)
+        with self.assertRaisesRegex(HistoryError, 'J0001'):
+            split(free=16*gib)
+
+    def test_cpu_and_memory_are_reserved_only_for_concurrent_sorting(self):
+        for helpers in (2, 3):
+            for n, ram, concurrent in [(11, 19*1024, True), (helpers, 2048, False),
+                                       (11, 767, False), (helpers + 1, 768, True)]:
+                with self.subTest(threads=n, memory=ram, helpers=helpers):
+                    self.overlap = concurrent
+                    self.dispatch(f'{helpers}-{n}-{ram}', threads=n, pipeline_threads=helpers, memory_mb=ram)
+                    group, = read_json(self.root/groups.JOURNAL)['groups']
+                    self.assertEqual(group['overlap'], concurrent)
+                    self.assertEqual(group['checkpoints'][0]['mapper_running'], concurrent)
+                    argv = self.commands[-1]['argv']
+                    details = self.commands[-1]['group']
+                    self.assertEqual(details['lanes'], group['lanes'])
+                    self.assertEqual('параллельная сортировка' in groups.group_message(details), concurrent)
+                    self.assertEqual(int(argv[argv.index('--threads')+1]), n - (helpers if concurrent else 0))
+                    self.assertEqual(argv[argv.index('--memory-limit')+1], f'{ram - (256 if concurrent else 0)}MiB')
+
+    def test_replan_next_group_if_available_disk_space_shrinks(self):
+        self.lanes.extend(dict(self.lanes[0], id=f'J{i:04}', reads=2*i) for i in (3, 4))
+        def usage(_):
+            return type('Free', (), dict(free=(5 if self.consumed.is_set() else 20)*groups.MIB))
+        with patch.object(groups.shutil, 'disk_usage', usage):
+            ids = self.dispatch(group_size=2)
+        self.assertEqual(ids, ['J0001', 'J0002', 'J0003', 'J0004'])
+        self.assertEqual([cmd['lane_ids'] for cmd in self.commands], [ids[:2], ids[2:3], ids[3:]])
+        self.assertEqual([g['overlap'] for g in read_json(self.root/groups.JOURNAL)['groups']], [True, False, False])
+
+    def test_waiting_for_wrapper_after_native_completion_is_not_overlap(self):
+        self.overlap = False
+        completed = Event()
+        def producer(work, cmd):
+            self.produce(work, cmd)
+            completed.set()
+            self.assertTrue(self.consumed.wait(3))
+        checkpoint = groups._checkpoint
+        def after_completion(*args):
+            self.assertTrue(completed.wait(3))
+            return checkpoint(*args)
+        with patch.object(groups, '_checkpoint', after_completion):
+            self.dispatch(run_map=producer)
+        group, = read_json(self.root/groups.JOURNAL)['groups']
+        self.assertTrue(group['overlap'])
+        self.assertFalse(any(row['mapper_running'] for row in group['checkpoints']))
 
     def test_canonical_paths_and_resume_boundaries(self):
         link = self.home/'alias'
