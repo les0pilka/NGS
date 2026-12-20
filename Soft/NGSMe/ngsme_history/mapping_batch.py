@@ -10,7 +10,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime
 from pathlib import Path
 
@@ -51,6 +51,7 @@ def config(path):
     options = mapme_groups.options(raw, common.get('tool'), base, job_count=len(jobs), parallel_jobs=parallel)
     common.pop('mapme_group_size', None)
     common.pop('mapme_resume_from', None)
+    common.pop('mapme_dynamic_threads', None)
     if options.get('mapme_group_size', 1) != 1 and len(jobs) > 1 and 'threads' not in common:
         common['threads'] = min(64, rm.cpu_limit())
     if 'mapme_index' in common:
@@ -556,7 +557,8 @@ def run_mapme_groups(pool, budget):
     def process_lane(lane, bam, metrics):
         identifier = lane['id']
         start(identifier)
-        staged[identifier] = job_steps(pool, jobs[identifier], budget, bam, metrics)
+        with lane.get('sort_permit', nullcontext)():
+            staged[identifier] = job_steps(pool, jobs[identifier], budget, bam, metrics)
         pool.update(identifier, phase='Подтверждение группы MapMe')
         return identifier
 
@@ -654,7 +656,7 @@ def check_start(d, plan):
         check_gem_plan(d, plan)
     if s['tool'] == 'mapme':
         mapme_adapter.check_plan_version(plan.get('tools'))
-        if 'mapme_resume_from' in plan['settings']:
+        if {'mapme_resume_from', 'mapme_dynamic_threads'}.intersection(plan['settings']):
             # The previous directory may have changed since the plan was frozen.
             mapme_groups.options(plan['settings'], 'mapme', d)
     return d/marker

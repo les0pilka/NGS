@@ -11,7 +11,7 @@ import sys
 import threading
 import time
 
-from . import calling, checkpoints, gem3_index, genome_plan, mapping, mapping_resume, mapme_adapter, mapme_groups
+from . import calling, checkpoints, gem3_index, genome_plan, mapping, mapping_resume, mapme_adapter, mapme_groups, mapme_queue
 from . import resource_manager as rm
 from .caller_profiles import stage
 from .io import atomic, digest, encoded, read_json
@@ -56,6 +56,7 @@ class MappingRun:
         self.recovery = None
         self.final_part = None
         self.index_marker = None
+        self.merge_queue = None
 
     def needs_mapping(self, selections):
         """Check reusable parts once, before planning the mapper's memory budget."""
@@ -220,21 +221,30 @@ class MappingRun:
         staging.mkdir()
         bam=staging/final.name
         index=Path(str(bam)+'.bai')
+        moved = []
         try:
             yield bam
             self.check()
             for item in (bam,index):
                 with item.open('rb') as stream: os.fsync(stream.fileno())
-            index.rename(str(final)+'.bai')
-            bam.rename(final)
+            if self.merge_queue:
+                self.space()
+            moved.append(index.rename(str(final)+'.bai'))
+            moved.append(bam.rename(final))
             directory=os.open(final.parent,os.O_RDONLY)
             try: os.fsync(directory)
             finally: os.close(directory)
             staging.rmdir()
+            if self.merge_queue:
+                self.space()
         except BaseException:
-            if self.plan['save_space']:
-                monitor.file_sizes([bam,index],'bam.incomplete')
-                bam.unlink(missing_ok=True); index.unlink(missing_ok=True)
+            if self.plan['save_space'] or self.merge_queue:
+                incomplete = [bam, index] + (moved if self.merge_queue else [])
+                try:
+                    monitor.file_sizes(incomplete, 'bam.incomplete')
+                finally:
+                    for path in incomplete:
+                        path.unlink(missing_ok=True)
             raise
 
     def command(self, cmd):
@@ -323,7 +333,8 @@ class MappingRun:
         self.check()
         prefix=str(bam)
         runner.run(stage('BAM quickcheck',[self.sam,'quickcheck','-v',prefix]))
-        runner.run(stage('BAM index',[self.sam,'index','-b',prefix]))
+        watch = {'progress': self.space} if self.merge_queue else {}
+        runner.run(stage('BAM index',[self.sam,'index','-b',prefix]), **watch)
         runner.run(stage('BAM counts',[self.sam,'idxstats',prefix],stdout='counts.tsv'))
         runner.run(stage('BAM header',[self.sam,'view','-H',prefix],stdout='header.sam'))
         counts=(runner.work/'counts.tsv').read_text().splitlines()
@@ -548,8 +559,7 @@ class MappingRun:
                               r1=roles['R1'], r2=roles['R2'], reads=selected['read_count'],
                               work=self.root/'jobs'/gid/'work'))
 
-        def run_map(work, cmd):
-            self.check(); self.space()
+        def run_group(work, cmd):
             # One reservation for the native group. The group's scheduler already
             # subtracts sort memory when processing checkpoints concurrently.
             permit = self.reserve_job(cmd['lane_ids'][0])
@@ -565,13 +575,29 @@ class MappingRun:
                     names = '\n'.join(self.job_labels[gid] for gid in cmd['lane_ids'])
                     raise HistoryError(f'{names}\n{exc}\nЖурнал картирования: {runner.log}') from exc
 
+        by_id = {lane['id']: lane for lane in lanes} if self.merge_queue else {}
+
+        def run_map(work, cmd):
+            self.check(); self.space()
+            if not self.merge_queue:
+                return run_group(work, cmd)
+            estimates = [mapme_groups._estimated_bytes(by_id[gid]) // mapme_groups.WORK_COPIES
+                         for gid in cmd['lane_ids']]
+            self.merge_queue.before_group(cmd['group']['estimated_disk_bytes'], estimates)
+            try:
+                run_group(work, cmd)
+            finally:
+                self.merge_queue.group_done()
+
         def process_lane(lane, bam, metrics):
-            part = worker(jobs[lane['id']], checkpoint=(bam, metrics))
+            part = worker(jobs[lane['id']], checkpoint=(bam, metrics),
+                          sort_permit=lane.get('sort_permit', nullcontext))
             self.checkpoints[lane['id']] = metrics
             ready.put(part)
             return part
 
         settings = dict(self.plan['profile'], mode='pe', threads=self.policy['mapper_threads'],
+                        mapme_dynamic_threads=self.plan.get('mapme_dynamic_threads', False),
                         verified_reference_sha256=self.plan['mapme_reference_sha256'])
         parts = mapme_groups.execute(
             self.root, lanes, settings, self.plan['tools'], self.ref, self.root/'reference/work'/mapme_adapter.INDEX,
@@ -598,7 +624,10 @@ class MappingRun:
         self.check()
         require(not left.groups & right.groups,'Повторная группа при объединении BAM')
         groups=left.groups | right.groups
-        self.space(left.bam.stat().st_size+right.bam.stat().st_size)
+        if self.merge_queue:
+            self.merge_queue.before_merge(left, right)
+        else:
+            self.space(left.bam.stat().st_size+right.bam.stat().st_size)
         self.counter+=1
         folder=self.root/'merges'/f'M{self.counter:05d}'
         with monitor.task('mapping.merge',folder), self.runner(folder) as runner:
@@ -606,7 +635,8 @@ class MappingRun:
             bam=folder/'merged.bam'
             expected=left.records+right.records
             with self.pending_bam(bam) as pending:
-                runner.run(stage('SAMtools merge',[self.sam,'merge','-@','0','-o',str(pending),str(left.bam),str(right.bam)]))
+                watch = {'progress': self.space} if self.merge_queue else {}
+                runner.run(stage('SAMtools merge',[self.sam,'merge','-@','0','-o',str(pending),str(left.bam),str(right.bam)]), **watch)
                 self.verify(runner,pending,groups,expected)
             part = Part(bam, groups, expected, left.input_reads + right.input_reads,
                         left.primary_mapped + right.primary_mapped, {**left.datasets, **right.datasets})
@@ -668,7 +698,21 @@ class MappingRun:
                 verification['warning']='В объединённом BAM SeqMap нет картированных прочтений с MAPQ ≥20.'
                 print(verification['warning'],flush=True)
         atomic(stage_dir/'verification.json',encoded(verification,True))
-        self.check(); stage_dir.rename(self.root/'combined')
+        try:
+            if self.merge_queue:
+                self.space()
+            self.check()
+            stage_dir = stage_dir.rename(self.root/'combined')
+            if self.merge_queue:
+                self.space()
+        except BaseException:
+            if self.merge_queue:
+                # Only the private hard links are removed. The verified
+                # input, its BAI and all native checkpoints remain intact.
+                for name in ('combined.bam', 'combined.bam.bai', 'verification.json'):
+                    (stage_dir/name).unlink(missing_ok=True)
+                stage_dir.rmdir()
+            raise
         self.record('combined.published',**verification)
         self.final_part = part
         if not checkpoints.enabled(self.plan):
@@ -699,8 +743,14 @@ class MappingRun:
         """Keep the merge backlog bounded and stop fetching jobs on the first failure."""
         needs_mapping = self.needs_mapping(selections)
         slots = self.policy['parallel_jobs']
-        credits = threading.Semaphore(slots + 2)
-        ready = SimpleQueue()
+        backlog = None
+        if grouped and 'mapme_merge_queue_mb' in self.plan:
+            backlog = mapme_queue.ReadyBams(self.root, self.plan['mapme_merge_queue_mb'],
+                                           self.policy['minimum_free_mb'], self.check,
+                                           lanes=len(self.plan['jobs']), save_space=self.plan['save_space'])
+        self.merge_queue = backlog
+        ready = backlog or SimpleQueue()
+        credits = None if backlog else threading.Semaphore(slots + 2)
         pending = (job for job in self.plan['jobs'] if job['id'] not in self.recovery.covered)
         failures = []
 
@@ -711,11 +761,16 @@ class MappingRun:
                     failures[:] = [error]
                 self.stop()
 
-        def worker(job, **kwargs):
-            while not credits.acquire(timeout=.1):
-                self.check()
+        def worker(job, *, sort_permit=nullcontext, **kwargs):
+            if backlog:
+                backlog.before_sort(kwargs['checkpoint'][0])
+            else:
+                while not credits.acquire(timeout=.1):
+                    self.check()
             self.check()
-            permit = nullcontext() if grouped else self.reserve_job(job['id'])
+            # Reserve CPU only after backpressure clears. Keep it through
+            # SAMtools index and verification, then release before ready.put.
+            permit = sort_permit() if grouped else self.reserve_job(job['id'])
             with permit:
                 self.check()
                 try:
@@ -744,10 +799,16 @@ class MappingRun:
 
         levels = {}
 
+        def merge(left, right):
+            part = self.merge(left, right)
+            if backlog:
+                backlog.merged(left, right, part)
+            return part
+
         def accept(part):
             level = len(part.groups).bit_length() - 1
             while level in levels:
-                part = self.merge(levels.pop(level), part)
+                part = merge(levels.pop(level), part)
                 level += 1
             levels[level] = part
 
@@ -766,8 +827,11 @@ class MappingRun:
                         continue
                     self.check()
                     # Release before merging so even one worker can map the next lane.
-                    credits.release()
+                    if credits is not None:
+                        credits.release()
                     accept(part)
+                    if backlog:
+                        backlog.accepted()
             except BaseException as error:
                 fail(error)
         if failures:
@@ -776,14 +840,16 @@ class MappingRun:
         parts = iter(p for _, p in sorted(levels.items()))
         final = next(parts)
         for other in parts:
-            final = self.merge(other, final)
+            final = merge(other, final)
+        if backlog:
+            self.record('mapme.merge_queue', **backlog.summary())
         with monitor.task('mapping.publish',self.root/'combined'):
             return self.publish(final)
 
     def run(self, selections):
         """Check the index builder and mapper separately. Only the final plan sizes the pool."""
         grouped = 'mapme_group_size' in self.plan
-        if grouped or 'mapme_resume_from' in self.plan:
+        if grouped or {'mapme_resume_from', 'mapme_merge_queue_mb', 'mapme_dynamic_threads'}.intersection(self.plan):
             genome_plan.validate_mapper_version(self.plan)
         self.root.mkdir(parents=True, exist_ok=False)
         atomic(self.root/'resource-plan.pre-index.json', encoded(dict(self.policy, phase='pre_index'), True))

@@ -122,7 +122,7 @@ class BatchGroupingTests(unittest.TestCase):
         batch.save(previous/mapme_groups.JOURNAL, dict(schema_version=1, mapme_version=adapter.VERSION, groups=[]))
         settings = self.config(mapme_group_size=1, mapme_resume_from='Mapping/previous')['settings']
         self.assertEqual(settings['mapme_resume_from'], str(previous))
-        for version in ('0.2.15', '0.2.16', '0.2.17', '0.2.18'):
+        for version in ('0.2.15', '0.2.16', '0.2.17', '0.2.18', '0.2.19'):
             batch.save(previous/mapme_groups.JOURNAL, dict(schema_version=1, mapme_version=version, groups=[]))
             with self.subTest(version=version), self.assertRaisesRegex(HistoryError, version + '.*mapme_resume_from'):
                 self.config(mapme_group_size=1, mapme_resume_from='Mapping/previous')

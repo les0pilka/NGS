@@ -13,6 +13,7 @@ from time import monotonic
 from . import mapme_adapter as native
 from .io import atomic, digest, encoded, read_json
 from .validation import require
+from .mapme_sort import SortControl
 
 JOURNAL = 'mapme-groups.json'
 MAX_LANES = 32
@@ -26,6 +27,15 @@ IDENTITY = ('policy', 'model_id', 'model_sha256', 'reference_binding', 'referenc
 
 
 def options(cfg, mapper, base, *, job_count=None, parallel_jobs=1):
+    result = _options(cfg, mapper, base, job_count=job_count, parallel_jobs=parallel_jobs)
+    if 'mapme_dynamic_threads' in cfg:
+        require('mapme_group_size' in result and type(cfg['mapme_dynamic_threads']) is bool,
+                'mapme_dynamic_threads требует логическое значение и группировку MapMe')
+        result['mapme_dynamic_threads'] = cfg['mapme_dynamic_threads']
+    return result
+
+
+def _options(cfg, mapper, base, *, job_count, parallel_jobs):
     """Resolve defaults only for new configurations, never for an existing plan."""
     if not {'mapme_group_size', 'mapme_resume_from'}.intersection(cfg):
         if mapper == 'mapme' and job_count is not None and job_count > 1 and parallel_jobs == 1:
@@ -245,7 +255,7 @@ def _command(work, group, settings, tools, reference, index, previous, entry):
     cmd = next(c for c in mapping.commands(config, work, tools) if c['label'] == 'map')
     cmd['lane_ids'] = entry['lanes']
     cmd['group'] = {key: entry[key] for key in
-                    ('id', 'lanes', 'mapper_threads', 'mapper_memory_mb', 'overlap', 'pipeline_threads')}
+                    ('id', 'lanes', 'mapper_threads', 'mapper_memory_mb', 'overlap', 'pipeline_threads', 'estimated_disk_bytes', 'dynamic_threads')}
     cmd['argv'].extend(['--lane-checkpoints', '--diagnostic-pairs', '0'])
     cmd['expected'].extend(str(work/native.OUTPUT/f'alignments/{i:06}.bam') for i in range(2, len(group)+1))
     ids = tuple(entry['lanes'])
@@ -259,6 +269,8 @@ def _command(work, group, settings, tools, reference, index, previous, entry):
 def group_message(group):
     sorting = (f"параллельная сортировка, потоков {group['pipeline_threads']}" if group['overlap']
                else 'сортировка после картирования группы')
+    if group.get('dynamic_threads'):
+        sorting += f", лимит MapMe при сортировке {group['mapper_threads'] - group['pipeline_threads']}"
     return (f"MapMe {group['id']} · дорожек {len(group['lanes'])}, потоков MapMe {group['mapper_threads']}, "
             f"лимит RAM {group['mapper_memory_mb']} МиБ · {sorting}")
 
@@ -377,17 +389,20 @@ def execute(root, lanes, settings, tools, reference, index, *, group_size, resum
             sort_reserve = sort_memory_mb + 128
             # addreplacerg | sort, or view | namespace_records | sort in batch mode.
             overlap = len(group) > 1 and threads > pipeline_threads and memory_mb - sort_reserve >= 512
-            entry = dict(id=name, lanes=[lane['id'] for lane in group], status='running', overlap=overlap,
-                         estimated_disk_bytes=estimated, mapper_threads=threads - (pipeline_threads if overlap else 0),
+            dynamic = overlap and settings.get('mapme_dynamic_threads') is True
+            entry = dict(id=name, dynamic_threads=dynamic, lanes=[lane['id'] for lane in group], status='running', overlap=overlap,
+                         estimated_disk_bytes=estimated, mapper_threads=threads - (pipeline_threads if overlap and not dynamic else 0),
                          pipeline_threads=pipeline_threads,
                          mapper_memory_mb=memory_mb - (sort_reserve if overlap else 0),
                          sort_memory_mb=sort_memory_mb, checkpoints=[])
             log['groups'].append(entry)
             group_start = monotonic()
-            cmd = _command(work, group, settings, tools, reference, index, previous, entry)
-            save()
             records = []
-            with _watch_disk(root, reserve, log, stop), ThreadPoolExecutor(max_workers=1) as pool:
+            with SortControl(entry, space) as control, _watch_disk(root, reserve, log, stop), ThreadPoolExecutor(max_workers=1) as pool:
+                cmd = _command(work, group, settings, tools, reference, index, previous, entry)
+                if control.path:
+                    cmd['argv'].extend(['--sort-control', control.path, '--sort-reserve', str(pipeline_threads)])
+                save()
                 future = pool.submit(run_map, work, cmd)
                 try:
                     for ordinal, lane in enumerate(group, 1):
@@ -408,6 +423,8 @@ def execute(root, lanes, settings, tools, reference, index, *, group_size, resum
                                       ready_s=round(monotonic() - group_start, 6), mapper_running=running)
                         entry['checkpoints'].append(timing)
                         save()
+                        if control.path:
+                            lane = dict(lane, sort_permit=lambda t=timing: control.permit(future, t))
                         result.append(process_lane(lane, bam, metrics))
                         timing['processed_s'] = round(monotonic() - group_start, 6)
                         space()

@@ -4,6 +4,7 @@ Requires Python 3.11+, a sibling MapMe checkout, the matching MapMe executable a
 Run with --binary PATH --samtools PATH --out NEW_DIRECTORY. All run folders are retained.
 """
 import argparse
+import json
 from collections import Counter
 from contextlib import contextmanager, redirect_stdout
 from datetime import datetime
@@ -321,13 +322,17 @@ def scheduled_panel(args, tools, rows, identity):
         dest = project/f'trial-{len(report["trials"])+1}'
         dest.mkdir()
         cfg = dict(config, resources=dict(cpu=cpu, memory_mb=8192, sort_memory_mb=128))
-        if size != 'default':
+        if size in ('dynamic', 'both'):
+            cfg['mapme_dynamic_threads'] = True
+        if size in ('queue', 'both'):
+            cfg['mapme_merge_queue_mb'] = 8192
+        if size not in ('default', 'dynamic', 'queue', 'both'):
             cfg['mapme_group_size'] = size
         path = dest/'config.json'
         atomic(path, encoded(cfg, True))
         plan = genome_plan.prepare(path, project, tools, 'unused')
         genome_plan.validate_mapper_version(plan)
-        expected = 'auto' if size == 'default' else size
+        expected = cfg.get('mapme_group_size', 'auto')
         require(plan.get('mapme_group_size', 'off') == expected, 'Unexpected schedule')
         selected = {}
         for job, row in zip(plan['jobs'], rows, strict=True):
@@ -360,7 +365,20 @@ def scheduled_panel(args, tools, rows, identity):
             threads = [stats['mapper']['threads']]*len(rows)
         require(set(run.sort_intervals) == set(names), 'Missing per-lane sort interval')
         require(stats['mapper']['index_loads'] == len(sizes), 'Expected exactly one load per process')
-        report['trials'].append(dict(cpu_cap=cpu, requested=size, lanes_per_process=sizes, mapper_threads=threads,
+        resources = {}
+        if cfg.get('mapme_dynamic_threads'):
+            controls = [read_json(run.root/'groups'/g['id']/'work'/native.SUMMARY)['runtime_workers'].get('sort_control')
+                        for g in groups if g['overlap']]
+            require(controls and all(c and c['connected'] and c['reductions'] and not c['fallback'] for c in controls),
+                    'No real sort control handshake or no acknowledgements')
+            for c in controls:
+                require(all(t['active'] <= t['cap'] for t in c['transitions']), 'Busy after sort acknowledgement')
+            resources['sort_control'] = controls
+        if cfg.get('mapme_merge_queue_mb'):
+            events = [json.loads(line) for line in (run.root/'timeline.jsonl').read_text().splitlines()]
+            resources['queue'], = [{k:v for k,v in e.items() if k not in ('at','t','utc','event','monotonic_ns')}
+                                   for e in events if e.get('event') == 'mapme.merge_queue']
+        report['trials'].append(dict(cpu_cap=cpu, **resources, requested=size, lanes_per_process=sizes, mapper_threads=threads,
                                      seconds=elapsed/1e9, indexed_records=stats['indexed_records'],
                                      records_sha256=stats['records_sha256'], mapper=stats['mapper'],
                                      **run.overlap(groups)))
@@ -371,8 +389,8 @@ def scheduled_panel(args, tools, rows, identity):
 def schedule_arg(s):
     cpu, _, size = s.partition('/')
     if not cpu.isdigit() or not 1 <= int(cpu) <= 64 or (
-            size not in ('off', 'default') and not (size.isdigit() and 1 <= int(size) <= 32)):
-        raise argparse.ArgumentTypeError('Use CPU/default, CPU/off or CPU/size')
+            size not in ('off', 'default', 'dynamic', 'queue', 'both') and not (size.isdigit() and 1 <= int(size) <= 32)):
+        raise argparse.ArgumentTypeError('Use CPU/default, CPU/off, CPU/size, CPU/dynamic, CPU/queue or CPU/both')
     return int(cpu), int(size) if size.isdigit() else size
 
 
@@ -385,7 +403,7 @@ def main():
     for flag in ('reference','index','panel'):
         parser.add_argument('--'+flag, type=lambda path:Path(path).resolve(strict=True))
     parser.add_argument('--schedule', type=schedule_arg, nargs='+',
-                        help='P3 only, e.g. 12/off 12/2 12/default 7/default')
+                        help='P3 only, e.g. 12/off 12/2 12/default 7/default 12/dynamic 12/queue 12/both')
     args = parser.parse_args()
     if any((args.panel,args.index,args.reference,args.schedule)) and not all(
             (args.panel,args.index,args.reference,args.schedule)):

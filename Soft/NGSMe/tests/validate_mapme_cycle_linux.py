@@ -64,6 +64,7 @@ def main():
     if args.grouped:
         config.update(read_libraries={'J0001': 'LIB_A', 'J0002': 'LIB_B'})
         config['resources']['cpu'] = 4
+        config.update(mapme_dynamic_threads=True, mapme_merge_queue_mb=8192)
         for role in (1, 2):
             source = raw/f'sample_R{role}.fastq.gz'
             with gzip.open(source, 'rt') as stream:
@@ -114,6 +115,11 @@ def main():
     verification = json.loads((folder/'reports/Mapping/verification.json').read_text())
     if args.grouped:
         assert plan['mapme_group_size'] == 'auto'
+        assert plan['mapme_dynamic_threads'] is True and plan['mapme_merge_queue_mb'] == 8192
+        timeline = project/'runs'/evidence['run_id']/'mapping/timeline.jsonl'
+        events = [json.loads(line) for line in timeline.read_text().splitlines()]
+        queue, = [event for event in events if event['event'] == 'mapme.merge_queue']
+        assert queue['merge_count'] == 1
         ledger = Path(verification['mapme_groups_file'])
         assert ledger.read_bytes() == (folder/'reports/Mapping/mapme-groups.json').read_bytes()
         info = json.loads(ledger.read_text())

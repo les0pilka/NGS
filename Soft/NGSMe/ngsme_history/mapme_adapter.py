@@ -16,9 +16,9 @@ BAM = OUTPUT + '/alignments/000001.bam'
 SUMMARY = OUTPUT + '/summary.json'
 RUN = OUTPUT + '/run.json'
 EVENTS = OUTPUT + '/events.jsonl'
-VERSION = '0.2.19'
+VERSION = '0.2.20'
 # Receipt compatibility is independent of which binary may execute a new plan.
-GROUP_REPORT_VERSIONS = ('0.2.15', '0.2.16', '0.2.17', '0.2.18', VERSION)
+GROUP_REPORT_VERSIONS = ('0.2.15', '0.2.16', '0.2.17', '0.2.18', '0.2.19', VERSION)
 V2_REPORT_VERSIONS = ('0.2.12', '0.2.13', '0.2.14') + GROUP_REPORT_VERSIONS
 HISTOGRAM_REPORT_VERSIONS = ('0.2.10', '0.2.11') + V2_REPORT_VERSIONS
 MODEL_ID = 'mapme-0.2.12-grch38p14-truth-v2'

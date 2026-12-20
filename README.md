@@ -1,6 +1,6 @@
 # Результаты курсовой работы
 
-[NGSMe 0.6.9](Soft/NGSMe/) включает [MapMe 0.2.19](Soft/NGSMe/third_party/mapme/) для Linux и WSL. В разделе [Soft](Soft/) доступны [дистрибутив NGSMe](Soft/NGSMe-0.6.9.zip), [отдельный архив MapMe](Soft/mapme-0.2.19-linux-x86_64.tar.gz), контрольные суммы, инструкции и [презентации](Soft/Presentations/).
+[NGSMe 0.6.9](Soft/NGSMe/) включает [MapMe 0.2.20](Soft/NGSMe/third_party/mapme/) для Linux и WSL. В разделе [Soft](Soft/) доступны [дистрибутив NGSMe](Soft/NGSMe-0.6.9.zip), [отдельный архив MapMe](Soft/mapme-0.2.20-linux-x86_64.tar.gz), контрольные суммы, инструкции и [презентации](Soft/Presentations/).
 
 ## Анализ HG001 на GRCh38.p14
 

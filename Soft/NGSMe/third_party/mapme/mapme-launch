@@ -3,4 +3,4 @@ set -eu
 binary=$(readlink -f -- "$0")
 prefix=$(dirname -- "$(dirname -- "$binary")")
 export LD_LIBRARY_PATH="$prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-exec "$prefix/libexec/mapme-0.2.19" "$@"
+exec "$prefix/libexec/mapme-0.2.20" "$@"

@@ -63,6 +63,14 @@ def wizard(project, base, dest, window=None):
         cfg.update(platform='illumina', library='dna')
         if len(jobs) > 1:
             cfg['mapme_group_size'] = 'auto'
+            modes = ['Стандартный', 'Динамические потоки', 'Очередь BAM 8 ГиБ', 'Оба режима']
+            option = select('Параллельная работа MapMe и SAMtools', modes,
+                            notice='Стандартный режим сохраняет постоянный резерв CPU. '
+                                   'Очередь использует место на диске. Ускорение зависит от данных.')
+            if option in (modes[1], modes[3]):
+                cfg['mapme_dynamic_threads'] = True
+            if option in (modes[2], modes[3]):
+                cfg['mapme_merge_queue_mb'] = 8192
     else:
         cfg['platform']=ask('Платформа: illumina / ont / pacbio-hifi / pacbio-clr','illumina').lower()
         cfg['library']=ask('Библиотека: dna / rna','dna').lower()
@@ -172,6 +180,10 @@ def preview(plan):
             if size != 1 and len(plan['jobs']) > 1:
                 print('При достаточном числе потоков и объёме RAM SAMtools сортирует готовый BAM '
                       'во время картирования следующих дорожек.')
+            if plan.get('mapme_dynamic_threads'):
+                print('MapMe временно отдаёт потоки сортировке после подтверждения.')
+            if 'mapme_merge_queue_mb' in plan:
+                print(f"Лимит очереди BAM и BAI на диске — {plan['mapme_merge_queue_mb']} МиБ.")
             if plan.get('mapme_resume_from'):
                 print('Проверка контрольных точек предыдущего запуска в', plan['mapme_resume_from'])
         print(plan['mapq_warning'])

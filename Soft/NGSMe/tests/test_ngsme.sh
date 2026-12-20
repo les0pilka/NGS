@@ -4,7 +4,7 @@ set -euo pipefail
 
 PROJECT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 EXPECTED_MAPME=$(awk -F= '/^MAPME_VERSION=/ {print $2}' "$PROJECT/ngsme.sh")
-PREVIOUS_MAPME=0.2.18
+PREVIOUS_MAPME=0.2.19
 TEST_PARENT="$PROJECT/tests/.tmp"
 mkdir -p "$TEST_PARENT"
 TEST_ROOT=$(mktemp -d "$TEST_PARENT/ngsme-test.XXXXXX")

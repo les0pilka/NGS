@@ -159,7 +159,7 @@ class GroupTests(unittest.TestCase):
         work = self.lanes[-1]['work']
         path = work/native.SUMMARY
         data = read_json(path)
-        for version in ('0.2.15', '0.2.16', '0.2.17', '0.2.18'):
+        for version in ('0.2.15', '0.2.16', '0.2.17', '0.2.18', '0.2.19'):
             with self.subTest(version=version):
                 log['mapme_version'] = version
                 atomic(old/groups.JOURNAL, encoded(log))

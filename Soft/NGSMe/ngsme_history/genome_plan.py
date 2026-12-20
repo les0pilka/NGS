@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 from fastqc_analyzer.variants import TRIMMERS
-from . import calling, gem3_index, mapping, seqmap, mapme_adapter, mapme_groups
+from . import calling, gem3_index, mapping, seqmap, mapme_adapter, mapme_groups, mapme_queue
 from . import resource_manager as rm
 from .caller_profiles import FIELDS
 from .io import atomic, digest, encoded, read_json
@@ -123,7 +123,8 @@ def validate_mapper_version(plan):
     """The mapper profile and caller policy in a frozen plan must agree with this build."""
     if plan.get('mapper') == 'mapme':
         mapme_adapter.check_plan_version(plan.get('tools'))
-    if 'mapme_group_size' in plan or 'mapme_resume_from' in plan:
+    mapme_queue.options(plan, plan.get('mapper'), 'mapme_group_size' in plan)
+    if {'mapme_group_size', 'mapme_resume_from', 'mapme_dynamic_threads'}.intersection(plan):
         options = mapme_groups.options(plan, plan['mapper'], Path(plan['project']))
         require(all(plan[key] == value for key, value in options.items()),
                 'Изменился путь к контрольным точкам MapMe. Создайте новый план.')
@@ -145,7 +146,7 @@ def prepare(config, project, tools, conda, *, resource_log=None):
     allowed={'schema_version','sample_id','mode','trimmer','mapper','caller','reference','metadata','config',
              'minimum_length','manual_trimming','mapping_options','calling_options','targets','normal_bam','resources','save_space',
              'library','platform','organism','assembly','mapq_model','mapme_index','known_sites','bqsr','read_libraries',
-             'mapme_group_size','mapme_resume_from','gem3_index'}
+             'mapme_group_size','mapme_resume_from','mapme_merge_queue_mb','mapme_dynamic_threads','gem3_index'}
     require(isinstance(cfg,dict) and cfg.get('schema_version')=='2.0.0' and cfg.keys()<=allowed,'Неверные поля/версия полного цикла 2.0.0')
     base=Path(config).resolve().parent
     project=Path(project).resolve()
@@ -169,6 +170,7 @@ def prepare(config, project, tools, conda, *, resource_log=None):
     require(type(cfg.get('save_space',False)) is bool,'save_space: true или false')
     jobs=raw_jobs(project,cfg.get('mode','auto'))
     mapper_choice.update(mapme_groups.options(cfg, mapper, base, job_count=len(jobs)))
+    mapper_choice.update(mapme_queue.options(cfg, mapper, 'mapme_group_size' in mapper_choice))
     libraries=cfg.get('read_libraries',{})
     require(isinstance(libraries,dict) and libraries.keys()<={j['id'] for j in jobs},'Неизвестная дорожка в read_libraries')
     for job in jobs:

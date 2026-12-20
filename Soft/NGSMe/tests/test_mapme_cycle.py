@@ -110,7 +110,7 @@ class MapMeCycleTests(unittest.TestCase):
     def test_old_frozen_plan_fails_before_history_or_mapping(self):
         path = self.project/'old-plan.json'
         context = self.project/'context.json'
-        for banner in ('mapme 0.2.10','mapme 0.2.12','mapme 0.2.15','mapme 0.2.16','mapme 0.2.17', 'mapme 0.2.18',None):
+        for banner in ('mapme 0.2.10','mapme 0.2.12','mapme 0.2.15','mapme 0.2.16','mapme 0.2.17', 'mapme 0.2.18', 'mapme 0.2.19',None):
             with self.subTest(banner=banner):
                 plan = dict(mapper='mapme', route_version=genome_plan.ROUTE, tools={'mapme':{'version':banner}})
                 path.write_text(json.dumps(plan))

@@ -61,6 +61,17 @@ class GroupedGenomeTests(unittest.TestCase):
                                  signatures={p:calling.signature(p) for p in roles.values()})
         return run, selected
 
+    def test_resource_opt_ins_are_frozen_and_rechecked(self):
+        plan = self.prepare(mapme_dynamic_threads=True, mapme_merge_queue_mb=4096)
+        self.assertTrue(plan['mapme_dynamic_threads'])
+        self.assertEqual(plan['mapme_merge_queue_mb'], 4096)
+        genome_plan.validate_mapper_version(plan)
+        for field in ('mapme_dynamic_threads', 'mapme_merge_queue_mb'):
+            with self.assertRaises(HistoryError):
+                genome_plan.validate_mapper_version(dict(plan, **{field: 'yes'}))
+        with self.assertRaises(HistoryError):
+            self.prepare(mapme_merge_queue_mb=512, mapme_group_size='off')
+
     def test_single_lane_retains_the_individual_route(self):
         self.assertNotIn('mapme_group_size', self.prepare(count=1))
         self.assertEqual(self.prepare(count=1, mapme_group_size='auto')['mapme_group_size'], 'auto')
@@ -70,6 +81,8 @@ class GroupedGenomeTests(unittest.TestCase):
             for value in ('cutadapt', 'mapme', 'freebayes', 'skip'):
                 if value in choices:
                     return value
+            if 'Стандартный' in choices:
+                return mode
             if 'референс FASTA' in prompt:
                 return str(self.ref)
             if '(SM)' in prompt:
@@ -78,10 +91,13 @@ class GroupedGenomeTests(unittest.TestCase):
         window = Mock()
         window.read.side_effect = read
         path = self.project/'wizard.json'
-        for count, size in ((1, None), (2, 'auto')):
+        for count, mode in ((1, '1'), (2, '1'), (2, '2'), (2, '3'), (2, '4')):
+            size = 'auto' if count == 2 else None
             self.prepare(count=count)
             genome_cycle.wizard(self.project, self.project, path, window)
             cfg = read_json(path)
+            self.assertEqual(cfg.get('mapme_dynamic_threads'), True if mode in ('2', '4') else None)
+            self.assertEqual(cfg.get('mapme_merge_queue_mb'), 8192 if mode in ('3', '4') else None)
             self.assertEqual((cfg['mapper'], cfg['mode'], cfg.get('mapme_group_size')), ('mapme', 'pe', size))
 
     def test_default_groups_and_frozen_plan(self):
@@ -124,7 +140,7 @@ class GroupedGenomeTests(unittest.TestCase):
     def test_resume_from_previous_version_fails_before_reference_hash(self):
         source = self.project/'runs/old/mapping'
         source.mkdir(parents=True)
-        for version in ('0.2.15', '0.2.16', '0.2.17', '0.2.18'):
+        for version in ('0.2.15', '0.2.16', '0.2.17', '0.2.18', '0.2.19'):
             with self.subTest(version=version), patch.object(genome_plan, 'digest') as checksum:
                 log = dict(schema_version=1, mapme_version=version, groups=[])
                 (source/mapme_groups.JOURNAL).write_text(json.dumps(log))
