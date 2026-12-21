@@ -10,11 +10,11 @@
 
 | Прогон и отчёты | Полный цикл | Картировано | Глубина Qualimap | F1 GIAB | Скачать |
 | --- | ---: | ---: | ---: | ---: | --- |
-| [MapMe 0.2.19](CourseWork/MapMe/) · CursM3 | 6:45:56 | 94,86 % | 9,43× | 92,11 % | [PDF](CourseWork/MapMe/HG001-MapMe-FreeBayes.pdf) · [DOCX](CourseWork/MapMe/HG001-MapMe-FreeBayes.docx) |
-| [MapMe 0.2.18](CourseWork/old/MapMe/) · CursM2 | 6:45:00 | 94,86 % | 9,43× | 92,11 % | [PDF](CourseWork/old/MapMe/HG001-MapMe-FreeBayes.pdf) · [DOCX](CourseWork/old/MapMe/HG001-MapMe-FreeBayes.docx) |
-| [HISAT2](CourseWork/Hisat2/) · CursH2 | 7:00:38 | 94,50 % | 9,38× | 90,91 % | [PDF](CourseWork/Hisat2/HG001-HISAT2-FreeBayes.pdf) · [DOCX](CourseWork/Hisat2/HG001-HISAT2-FreeBayes.docx) |
-| [GEM3](CourseWork/GEM3/) · CursG2 | 8:56:39 | 98,65 % | 9,73× | 90,71 % | [PDF](CourseWork/GEM3/HG001-GEM3-FreeBayes.pdf) · [DOCX](CourseWork/GEM3/HG001-GEM3-FreeBayes.docx) |
-| [BWA](CourseWork/BWA/) · CursB2 | 21:02:00 | 96,83 % | 9,58× | 90,15 % | [PDF](CourseWork/BWA/HG001-BWA-FreeBayes.pdf) · [DOCX](CourseWork/BWA/HG001-BWA-FreeBayes.docx) |
+| [MapMe 0.2.19](CourseWork/MapMe/) | 6:45:56 | 94,86 % | 9,43× | 92,11 % | [PDF](CourseWork/MapMe/HG001-MapMe-FreeBayes.pdf) · [DOCX](CourseWork/MapMe/HG001-MapMe-FreeBayes.docx) |
+| [MapMe 0.2.18](CourseWork/old/MapMe/) | 6:45:00 | 94,86 % | 9,43× | 92,11 % | [PDF](CourseWork/old/MapMe/HG001-MapMe-FreeBayes.pdf) · [DOCX](CourseWork/old/MapMe/HG001-MapMe-FreeBayes.docx) |
+| [HISAT2](CourseWork/Hisat2/) | 7:00:38 | 94,50 % | 9,38× | 90,91 % | [PDF](CourseWork/Hisat2/HG001-HISAT2-FreeBayes.pdf) · [DOCX](CourseWork/Hisat2/HG001-HISAT2-FreeBayes.docx) |
+| [GEM3](CourseWork/GEM3/) | 8:56:39 | 98,65 % | 9,73× | 90,71 % | [PDF](CourseWork/GEM3/HG001-GEM3-FreeBayes.pdf) · [DOCX](CourseWork/GEM3/HG001-GEM3-FreeBayes.docx) |
+| [BWA](CourseWork/BWA/) | 21:02:00 | 96,83 % | 9,58× | 90,15 % | [PDF](CourseWork/BWA/HG001-BWA-FreeBayes.pdf) · [DOCX](CourseWork/BWA/HG001-BWA-FreeBayes.docx) |
 
 Во всех пяти проектах варианты определял FreeBayes 1.3.10. Для BWA использованы команды `aln` и `sampe`. Время рассчитано по событиям UTC. В каталогах отдельных прогонов доступны интерактивные отчёты MultiQC и таблицы Qualimap.
 
