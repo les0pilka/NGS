@@ -1,0 +1,4 @@
+library	r1	r2	reason
+U0c	U0c_CAGATC_L002_R1_002.fastq.gz	U0c_CAGATC_L002_R2_002.fastq.gz	Картирование началось до перезагрузки. Проверенного BAM нет
+U0c	U0c_CAGATC_L002_R1_003.fastq.gz	U0c_CAGATC_L002_R2_003.fastq.gz	Картирование началось до перезагрузки. Проверенного BAM нет
+U0c	U0c_CAGATC_L002_R1_004.fastq.gz	U0c_CAGATC_L002_R2_004.fastq.gz	Картирование началось до перезагрузки. Проверенного BAM нет

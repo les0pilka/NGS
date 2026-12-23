@@ -1,0 +1,22 @@
+SN	0	number of samples:	1
+SN	0	number of records:	3590801
+SN	0	number of no-ALTs:	0
+SN	0	number of SNPs:	3590641
+SN	0	number of MNPs:	0
+SN	0	number of indels:	160
+SN	0	number of others:	0
+SN	0	number of multiallelic sites:	1336
+SN	0	number of multiallelic SNP sites:	1336
+TSTV	0	2309967	1282010	1.80	2309631	1281010	1.80
+ST	0	A>C	136246
+ST	0	A>G	610075
+ST	0	A>T	168787
+ST	0	C>A	184241
+ST	0	C>G	152194
+ST	0	C>T	544455
+ST	0	G>A	544060
+ST	0	G>C	152353
+ST	0	G>T	184134
+ST	0	T>A	168868
+ST	0	T>C	611377
+ST	0	T>G	135187

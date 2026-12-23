@@ -1,81 +1,94 @@
-# HG001 · SeqMap / Strelka2
+# HG001 · SeqMap → Strelka2
 
-Совместная обработка 27 пар файлов R1/R2 эталонного образца человека HG001 на сборке GRCh38.p14. Получено 159 586 794 первичных картированных записей и 3 590 801 записей VCF.
+**Основной проект курсовой работы** · [Общая таблица](../../) · [Полный отчёт PDF](HG001-SeqMap-Strelka2.pdf) · [DOCX](HG001-SeqMap-Strelka2.docx) · [Скачать интерактивный отчёт](report.html?raw=1)
 
-| Материал | Скачать |
+Можно ли доверять найденным вариантам и сколько известных изменений пропускает анализ? На образце HG001 (NA12878) эти вопросы дают разные ответы. Из 870 274 проверенных вызовов PASS эталон подтвердил 857 704. При этом из 3 722 011 эталонных записей удалось найти 857 708. **Точность составила 98,56 %, полнота — 23,04 %.**
+
+![Схема анализа HG001 от FastQC до оценки F1 по GIAB](Report/workflow.svg)
+
+## Как проверить результат
+
+**[Скачать компактный комплект для проверки](HG001-review.zip?raw=1)**. В архиве находятся интерактивный отчёт, схема, манифест входов и каталог Evidence. Распакуйте его и откройте `HG001/report.html`. Для проверки без клонирования репозитория запустите из папки `HG001` команду `python3 Evidence/check.py`.
+
+| Задача | Материалы |
 | --- | --- |
-| Курсовой отчёт | [PDF](HG001-SeqMap-Strelka2.pdf) · [DOCX](HG001-SeqMap-Strelka2.docx) |
-| MultiQC | [Скачать HTML](multiqc_report.html?raw=1) и открыть в браузере |
-| Qualimap 2.3 | [Результаты BAM QC](Qualimap/genome_results.txt) · [Пороги покрытия](Qualimap/genome_fraction_coverage.txt) · [MAPQ по окнам](Qualimap/mapping_quality_across_reference.txt) |
-| Итоговый VCF | [HG001.variants.vcf.gz](HG001.variants.vcf.gz) · [Скачать из релиза](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.variants.vcf.gz) · [Индекс TBI](HG001.variants.vcf.gz.tbi) |
-| Итоговый BAM | [Архив из 38 томов](#тома-архива-bam) · [Индекс BAI](HG001.bam.bai) |
+| Посмотреть, что меняется после фильтрации | [Интерактивный отчёт](report.html?raw=1). Сохраните файл как `report.html` и откройте в браузере. Вся информация встроена в страницу. |
+| Проследить одну пару от FastQC до BAM | [Исходные отчёты FastQC](Inputs/) · [Решение и статистика картирования](Evidence/example.json) · [Все 27 пар](Evidence/pairs.tsv) |
+| Проверить результаты каждого этапа | [Путеводитель по промежуточным файлам](Evidence/) · [Реестр источников и SHA-256](Evidence/sources.tsv) · [Шаги от объединения BAM до VCF](Evidence/stages.tsv) |
+| Сверить графики с данными | [Скачать MultiQC](multiqc_report.html?raw=1) · [Qualimap](Qualimap/genome_results.txt) · [Глубина по порогам](Qualimap/genome_fraction_coverage.txt) · [MAPQ по окнам](Qualimap/mapping_quality_across_reference.txt) |
+| Пересчитать точность, полноту и F1 | [8 строк с исходными счётчиками](Evidence/comparison.tsv) · [Порядок проверки по GIAB](Benchmark/) |
 
-## Qualimap
+Быстрая проверка из корня репозитория требует только Python 3.8 или новее. Команда проверяет 29 промежуточных файлов по реестру, пересчитывает показатели, сверяет контрольные суммы индексов и MultiQC, встроенные в HTML данные и содержимое ZIP. Для запуска не требуются сеть, PyPI, FASTQ, BAM или VCF.
 
-Для отчёта отдельно проверен общий HG001.bam по 27 парам файлов. Сводка MultiQC исходного анализа сохранена без изменений.
-
-Средняя глубина по всем 705 последовательностям составила **7,16×**. В BAM отмечено 765 589 дубликатов. Показатель 100 % в Qualimap относится к уже отобранным картированным записям. Доля от всех исходных прочтений составила **80,81 %**.
-
-| ≥ 1× | ≥ 5× | ≥ 10× | ≥ 20× | ≥ 30× |
-| ---: | ---: | ---: | ---: | ---: |
-| 81,74 % | 72,17 % | 31,97 % | 0,36 % | 0,03 % |
-
-## Получить BAM
-
-Из корня клонированного репозитория выполните команду. Загрузчик сохранит BAM в каталоге проекта и проверит его целостность после скачивания.
-
-```sh
-python CourseWork/download.py SeqMap --only bam
+```bash
+python3 CourseWork/SeqMap/Report/build.py --check
 ```
 
-Размер исходного BAM — 20 099 863 757 байт. Размер VCF.gz — 68 198 403 байт. SHA-256 исходных файлов и каждого тома собраны в [манифесте](manifest.json).
+[Скрипт проверки таблиц](Evidence/check.py) можно запускать отдельно. Для повторной сборки HTML и ZIP из [шаблона](Report/template.html) и таблиц выполните [сборку](Report/build.py) без флага `--check`. Повторение оценки с исходным VCF описано [отдельно](Benchmark/).
 
-## Тома архива BAM
+## Почему выбраны такие параметры
 
-Скачайте все тома в один каталог и откройте первый файл с расширением .001 в 7-Zip. Внутри находится HG001.bam. В Linux тома можно соединить и извлечь через unzip. Для этого способа требуется место и для архива, и для извлечённого BAM.
+### 1. Какие данные вошли в работу
 
-```sh
-cat SeqMap.HG001.bam.zip.[0-9][0-9][0-9] > HG001.bam.zip
-unzip HG001.bam.zip
-```
+HG001 выбран потому, что для этого образца доступны [исходные прочтения Illumina](Inputs/) и [эталон GIAB](https://www.nist.gov/programs-projects/genome-bottle) с указанными областями уверенной оценки. Референс GRCh38.p14 задаёт координаты выравниваний. Эталонный VCF описывает известные отличия самого HG001 от референса.
 
-| Том | Скачать | Размер, байт |
-| --- | --- | ---: |
-| 001 | [SeqMap.HG001.bam.zip.001](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.001) | 536 870 912 |
-| 002 | [SeqMap.HG001.bam.zip.002](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.002) | 536 870 912 |
-| 003 | [SeqMap.HG001.bam.zip.003](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.003) | 536 870 912 |
-| 004 | [SeqMap.HG001.bam.zip.004](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.004) | 536 870 912 |
-| 005 | [SeqMap.HG001.bam.zip.005](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.005) | 536 870 912 |
-| 006 | [SeqMap.HG001.bam.zip.006](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.006) | 536 870 912 |
-| 007 | [SeqMap.HG001.bam.zip.007](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.007) | 536 870 912 |
-| 008 | [SeqMap.HG001.bam.zip.008](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.008) | 536 870 912 |
-| 009 | [SeqMap.HG001.bam.zip.009](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.009) | 536 870 912 |
-| 010 | [SeqMap.HG001.bam.zip.010](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.010) | 536 870 912 |
-| 011 | [SeqMap.HG001.bam.zip.011](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.011) | 536 870 912 |
-| 012 | [SeqMap.HG001.bam.zip.012](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.012) | 536 870 912 |
-| 013 | [SeqMap.HG001.bam.zip.013](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.013) | 536 870 912 |
-| 014 | [SeqMap.HG001.bam.zip.014](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.014) | 536 870 912 |
-| 015 | [SeqMap.HG001.bam.zip.015](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.015) | 536 870 912 |
-| 016 | [SeqMap.HG001.bam.zip.016](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.016) | 536 870 912 |
-| 017 | [SeqMap.HG001.bam.zip.017](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.017) | 536 870 912 |
-| 018 | [SeqMap.HG001.bam.zip.018](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.018) | 536 870 912 |
-| 019 | [SeqMap.HG001.bam.zip.019](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.019) | 536 870 912 |
-| 020 | [SeqMap.HG001.bam.zip.020](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.020) | 536 870 912 |
-| 021 | [SeqMap.HG001.bam.zip.021](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.021) | 536 870 912 |
-| 022 | [SeqMap.HG001.bam.zip.022](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.022) | 536 870 912 |
-| 023 | [SeqMap.HG001.bam.zip.023](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.023) | 536 870 912 |
-| 024 | [SeqMap.HG001.bam.zip.024](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.024) | 536 870 912 |
-| 025 | [SeqMap.HG001.bam.zip.025](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.025) | 536 870 912 |
-| 026 | [SeqMap.HG001.bam.zip.026](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.026) | 536 870 912 |
-| 027 | [SeqMap.HG001.bam.zip.027](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.027) | 536 870 912 |
-| 028 | [SeqMap.HG001.bam.zip.028](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.028) | 536 870 912 |
-| 029 | [SeqMap.HG001.bam.zip.029](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.029) | 536 870 912 |
-| 030 | [SeqMap.HG001.bam.zip.030](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.030) | 536 870 912 |
-| 031 | [SeqMap.HG001.bam.zip.031](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.031) | 536 870 912 |
-| 032 | [SeqMap.HG001.bam.zip.032](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.032) | 536 870 912 |
-| 033 | [SeqMap.HG001.bam.zip.033](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.033) | 536 870 912 |
-| 034 | [SeqMap.HG001.bam.zip.034](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.034) | 536 870 912 |
-| 035 | [SeqMap.HG001.bam.zip.035](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.035) | 536 870 912 |
-| 036 | [SeqMap.HG001.bam.zip.036](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.036) | 536 870 912 |
-| 037 | [SeqMap.HG001.bam.zip.037](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.037) | 536 870 912 |
-| 038 | [SeqMap.HG001.bam.zip.038](https://github.com/les0pilka/NGS/releases/download/coursework-hg001-v1/SeqMap.HG001.bam.zip.038) | 235 640 245 |
+На входе были 30 пар файлов R1 и R2. После перезагрузки для [трёх частей U0c, L002, 002–004](Evidence/excluded.tsv) не было проверенного BAM. В итог вошли 10 пар U0a, 10 пар U0b и 7 пар U0c. Ограничение техническое. Доля картирования рассчитана только для этих 27 пар. Считать остальные прочтения некартированными было бы ошибкой.
+
+### 2. Почему сохранили полную длину 148 нт
+
+Во всех 54 включённых файлах FastQC подтвердил приемлемое качество по позициям, долю неопределённых оснований и содержание адаптеров. В последней группе позиций среднее качество R2 составило 30,19–31,49 Phred. Максимум для универсального адаптера Illumina составил 0,2778 %, ниже порога 1 %, при котором [правила анализатора](Evidence/rules.json) предлагают рассмотреть обрезку. Удаление концов сократило бы длину, доступную при поиске координат. В [таблице пар](Evidence/pairs.tsv) во всех строках стоит `trimming=skip`.
+
+[Предупреждение о распределении GC](Evidence/multiqc_fastqc.txt) есть у всех 54 файлов. Оно относится к форме распределения по прочтениям. Его одного недостаточно для вывода о загрязнении или необходимости обрезки. Для первой пары доступны [полные данные R1](Inputs/FastQC/R1_fastqc_data.txt) и [R2](Inputs/FastQC/R2_fastqc_data.txt).
+
+### 3. Что означает «картировано»
+
+SeqMap 1.0.13 искал совпадения R1 и R2 раздельно, допуская до двух замен и запрещая разрывы. Этот режим ограничивает поиск близкими совпадениями по всей длине. Прочтения с большим числом отличий или разрывом могут потерять правильное выравнивание. Оптимальность порога в этом эксперименте не проверяли.
+
+В [первой паре U0a](Evidence/example.json) единственное лучшее совпадение найдено для 3 321 776 прочтений R1 и 3 132 457 прочтений R2. В сумме это 6 454 233 из 8 000 000 (80,68 %). Конвертер связал концы по исходным идентификаторам, восстановил качества и подготовил BAM. Модель `grch38-pe148` оценила надёжность координат. Порог MAPQ ≥ 20 достигнут у 5 496 897 прочтений этой пары.
+
+| Показатель по 27 парам | Числитель | Знаменатель | Доля |
+| --- | ---: | ---: | ---: |
+| Нашлась координата среди исходных прочтений | 159 586 794 | 197 482 478 | 80,81 % |
+| Картированные записи внутри отобранного BAM | 159 586 794 | 159 586 794 | 100 % |
+| MAPQ ≥ 20 среди картированных | 135 263 417 | 159 586 794 | 84,76 % |
+
+При подготовке BAM `samtools view -F 4` исключил записи без координат. Поэтому [flagstat](Evidence/flagstat.json) и Qualimap показывают 100 %. Порог MAPQ 20 относится к поиску вариантов Strelka2. Его прохождение само по себе не гарантирует, что прочтение поддержало вариант.
+
+### 4. Зачем объединяли BAM и помечали дубликаты
+
+[Пять входных BAM](Evidence/input_bams.tsv) содержали части одного образца. Для объединения проверили словари всех 705 последовательностей и число записей по индексам. В [группах прочтений](Evidence/read_groups.tsv) сохранили библиотеки U0a, U0b и U0c, устранили повторяющиеся идентификаторы и указали одно имя образца HG001. Это позволило искать варианты по всем данным образца и учитывать дубликаты внутри каждой библиотеки. [Выборочная проверка трёх участков](Evidence/validation.json) обнаружила все 27 групп.
+
+Picard пометил 765 589 дубликатов (0,48 %). Флаг позволяет исключать повторные наблюдения, сохраняя сами записи. В [таблице Picard](Evidence/picard.tsv) каждая пара-дубликат даёт два прочтения. Число пометок совпало с [подсчётом SAMtools](Evidence/flagstat.json).
+
+| Как считали | Средняя глубина | Что вошло в расчёт |
+| --- | ---: | --- |
+| [Qualimap](Qualimap/genome_results.txt) | 7,16× | Все 159 586 794 записи, включая помеченные дубликаты |
+| [SAMtools coverage](Evidence/coverage.tsv) | 7,13× | 158 821 205 записей после исключения дубликатов |
+
+Средняя глубина скрывает неравномерность покрытия. По [гистограмме Qualimap](Evidence/coverage_histogram.txt) хотя бы одно прочтение покрывает 81,74 % позиций, не менее десяти — 31,97 %. Обе доли относятся ко всем 3 298 430 636 позициям референса. По ним нельзя прямо вычислить долю найденных вариантов в меньшей области GIAB.
+
+### 5. Что изменили фильтры Strelka2
+
+Для одного образца использован полногеномный режим поиска герминальных вариантов Strelka2 2.9.10. [Все 823 задачи](Evidence/strelka_segments.tsv) завершились с кодом 0. Их 951 интервал покрывает 705 последовательностей без пропусков и перекрытий. Это проверка полноты обработки, которая сама по себе ничего не говорит о точности вариантов.
+
+[Во всём VCF](Evidence/variant_stats.json) 3 590 801 запись. Фильтры прошли 935 662, включая 935 660 SNP и два индела. Из 2 655 139 остальных записей 2 651 737 получили метку `LowGQX`. У одной записи может быть несколько причин фильтрации. Их нельзя просто складывать.
+
+Для проверки взяли доверенные участки GIAB HG001 v4.2.1 на хромосомах 1–22. Сверили имена, длины и последовательности двух версий референса. [Внутри области оценки](Evidence/giab.json) различий оснований не обнаружено. Оба режима ниже рассчитаны по одному VCF с помощью RTG Tools 3.13.
+
+| Отбор | Оценено вызовов | Ложные вызовы | Пропуски эталона | Точность | Полнота | F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Только PASS](Evidence/rtg_pass.txt) | 870 274 | 12 570 | 2 864 303 | 98,56 % | 23,04 % | 37,35 % |
+| [Все статусы FILTER](Evidence/rtg_all.txt) | 3 227 853 | 930 480 | 1 424 583 | 71,17 % | 61,73 % | 66,11 % |
+
+При отборе PASS ложных вызовов стало на 917 910 меньше, но пропусков стало на 1 439 720 больше. Поэтому F1 снизился. [Раздельный подсчёт совпадений](Benchmark/) учитывает, что одно изменение может занимать разное число строк у Strelka2 и в эталоне.
+
+**Главное ограничение — инделы.** Даже при всех статусах совпали только 106 из 466 616 эталонных инделов. Для PASS в области оценки нет вызовов класса INDEL, поэтому точность и F1 для него не определены. С эталонной стороны RTG нашёл семь совпадений благодаря сопоставлению гаплотипов. Подробности есть в [таблице классов](Evidence/comparison.tsv).
+
+Режим SeqMap без разрывов мог уменьшить число прочтений, поддерживающих инделы. [Strelka2 выполняет локальную сборку и повторное выравнивание](https://github.com/Illumina/strelka/blob/v2.9.x/docs/userGuide/README.md#capabilities), поэтому сам запрет разрывов не исключает обнаружение инделов. Отделить вклад этого режима от глубины и фильтров по одному запуску нельзя. Сравнение с [пятью запусками FreeBayes](../) дополнительно ограничено разным числом входных файлов.
+
+## Что можно воспроизвести
+
+- **Проверка таблиц** работает на опубликованных файлах. [Источники и способ извлечения](Evidence/sources.tsv) указаны для каждой копии и каждой выдержки.
+- **Проверка VCF и повтор оценки по GIAB** доступны по [инструкции с командами](Benchmark/). [Скачать VCF через Git LFS](https://media.githubusercontent.com/media/les0pilka/NGS/main/CourseWork/SeqMap/HG001.variants.vcf.gz) · [индекс TBI](HG001.variants.vcf.gz.tbi). Размер VCF — 68 198 403 байта. Файл размером 133 байта при клонировании является текстовым указателем.
+- **Анализ от FASTQ** описан в [отчёте](HG001-SeqMap-Strelka2.pdf) и [манифесте входов](Inputs/). На этапе картирования использован NGSMe 0.6.4 с конвертером 0.4.0-prototype. Текущий [дистрибутив](../../Soft/) обновлён. Побайтное повторение этой цепочки на новой версии не проверялось.
+- **Итоговый BAM** занимает 20 099 863 757 байт до упаковки. Публичная ссылка на прежний выпуск с 38 томами недоступна. Сохранены [BAI](HG001.bam.bai), [контрольные суммы](manifest.json), [статистика по последовательностям](Evidence/idxstats.tsv) и [проверки BAM](Evidence/validation.json). Индекс не заменяет сами выравнивания.

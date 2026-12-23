@@ -1,0 +1,124 @@
+{
+  "schema_version": "1.0",
+  "at": "2026-12-09T08:38:33.170224+00:00",
+  "bam": {
+    "quickcheck": true,
+    "records_from_index": 159586794,
+    "unmapped_from_index": 0,
+    "header_groups": 27,
+    "groups_observed_in_data": 27,
+    "sample": "HG001",
+    "libraries": [
+      "U0a",
+      "U0b",
+      "U0c"
+    ],
+    "regions": [
+      {
+        "region": "NC_000002.12:50860641-50877024",
+        "records": 1104,
+        "groups": 27
+      },
+      {
+        "region": "NC_000001.11:52280848-52297231",
+        "records": 1035,
+        "groups": 27
+      },
+      {
+        "region": "NC_000003.12:41642067-41658450",
+        "records": 929,
+        "groups": 27
+      }
+    ],
+    "sampled_records": 3068,
+    "sampled_records_per_group": {
+      "J0001": 143,
+      "J0001-3DB754AB": 122,
+      "J0001-5EE7430C": 127,
+      "J0001-5F47F9E0": 121,
+      "J0002": 117,
+      "J0002-073E6B29": 103,
+      "J0002-33E28181": 130,
+      "J0002-389FFA0E": 110,
+      "J0003": 136,
+      "J0003-2E23C322": 84,
+      "J0003-507D4F80": 104,
+      "J0003-7CB21801": 73,
+      "J0004": 119,
+      "J0004-6D393414": 108,
+      "J0005": 111,
+      "J0005-71A4C3D4": 94,
+      "J0006": 157,
+      "J0006-77A3A726": 150,
+      "J0007": 67,
+      "J0007-0AE68A7D": 114,
+      "J0008": 112,
+      "J0008-5538475F": 131,
+      "J0009": 133,
+      "J0009-709A6020": 117,
+      "J0010": 132,
+      "J0011": 13,
+      "J0012": 140
+    }
+  },
+  "vcf": {
+    "sample": "HG001",
+    "records_from_index": 3590801,
+    "records_from_variant_stats": 3590801,
+    "PASS_records": 935662,
+    "occupied_region": "NC_000001.11:17407-17662",
+    "records_in_probe": 2,
+    "matched_fields": [
+      "CHROM",
+      "POS",
+      "REF",
+      "ALT",
+      "FILTER",
+      "GT"
+    ]
+  },
+  "duplication": {
+    "libraries": {
+      "U0a": {
+        "primary_mapped_examined": 58797910,
+        "duplicates_in_primary_reads": 292866,
+        "unpaired_reads_examined": 5148640,
+        "read_pairs_examined": 26824635,
+        "unpaired_duplicates": 239234,
+        "pair_duplicates": 26816,
+        "secondary_or_supplementary": 0,
+        "unmapped": 0
+      },
+      "U0b": {
+        "primary_mapped_examined": 61785432,
+        "duplicates_in_primary_reads": 306063,
+        "unpaired_reads_examined": 5200582,
+        "read_pairs_examined": 28292425,
+        "unpaired_duplicates": 248087,
+        "pair_duplicates": 28988,
+        "secondary_or_supplementary": 0,
+        "unmapped": 0
+      },
+      "U0c": {
+        "primary_mapped_examined": 39003452,
+        "duplicates_in_primary_reads": 166660,
+        "unpaired_reads_examined": 3626556,
+        "read_pairs_examined": 17688448,
+        "unpaired_duplicates": 143494,
+        "pair_duplicates": 11583,
+        "secondary_or_supplementary": 0,
+        "unmapped": 0
+      }
+    },
+    "flagstat_total": 159586794,
+    "flagstat_mapped": 159586794,
+    "flagstat_primary_duplicates": 765589,
+    "flagstat_all_duplicates": 765589,
+    "picard_reconstructed_total": 159586794,
+    "picard_reconstructed_primary_duplicates": 765589,
+    "total_difference": 0,
+    "duplicate_difference": 0,
+    "max_pair_rounding_difference": 3
+  },
+  "status": "passed"
+}

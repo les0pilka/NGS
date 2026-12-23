@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="430" viewBox="0 0 1000 430" role="img" aria-labelledby="name description">
+<title id="name">Анализ HG001 от исходных данных до проверки по GIAB</title>
+<desc id="description">Из 30 пар файлов прошли в анализ 27. В объединённом BAM 159 586 794 картированных прочтения. Из 3 590 801 записи VCF статус PASS получили 935 662. Оценка проведена на доверенных участках 22 аутосом в двух режимах.</desc>
+<defs>
+ <style>
+ text{font-family:"DejaVu Sans",Arial,sans-serif;font-size:17px;fill:#1a3642}
+ .label{font-size:14px;font-weight:700;letter-spacing:1px;fill:#006a60}
+ .title{font-size:23px;font-weight:700}
+ .num{font-size:21px;font-weight:700}
+ .note{font-size:15px;fill:#425e68}
+ .card{fill:white;stroke:#c9dbdc}
+ .arrow{stroke:#45767b;fill:none;stroke-width:2.5;marker-end:url(#arr)}
+ </style>
+ <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#45767b"/></marker>
+</defs>
+<rect width="1000" height="430" rx="15" fill="#eff5f4"/>
+<rect width="1000" height="56" rx="15" fill="#102e40"/>
+<rect y="39" width="1000" height="17" fill="#102e40"/>
+<text x="23" y="36" class="title" style="fill:#fff">HG001  /  Как получен результат</text>
+<text x="974" y="35" text-anchor="end" style="fill:#a5e3d6">Illumina   ·   2 × 148 нт   ·   GRCh38.p14</text>
+<g transform="translate(20 76)">
+<rect class="card" width="296" height="126" rx="10"/>
+<text class="label" x="16" y="28">01   FASTQC</text>
+<text class="num" x="16" y="60">30 пар файлов FASTQ</text>
+<text x="16" y="87">Библиотеки U0a, U0b, U0c</text>
+<text class="note" x="16" y="109">Прочтения без обрезки</text>
+</g>
+<path class="arrow" d="M317 139h32"/>
+<g transform="translate(352 76)">
+<rect class="card" width="296" height="126" rx="10"/>
+<text class="label" x="16" y="28">02   SEQMAP</text>
+<text class="num" x="16" y="60">27 пар с готовым BAM</text>
+<text x="16" y="87">197 482 478 прочтений</text>
+<text class="note" x="16" y="109">80,81 % с координатами</text>
+</g>
+<path class="arrow" d="M649 139h32"/>
+<g transform="translate(684 76)">
+<rect class="card" width="296" height="126" rx="10"/>
+<text class="label" x="16" y="28">03   SAMTOOLS + PICARD</text>
+<text class="num" x="16" y="60">159 586 794 записи</text>
+<text x="16" y="87">5 BAM → 1 общий BAM</text>
+<text class="note" x="16" y="109">765 589 меток дубликатов</text>
+</g>
+<path class="arrow" d="M500 203v24"/>
+<rect x="307" y="229" width="386" height="36" rx="8" fill="#f9e9d8"/>
+<text x="500" y="252" text-anchor="middle" style="fill:#843d10;font-size:16px">3 пары U0c без проверенного BAM</text>
+<path class="arrow" d="M832 203v75"/>
+<g transform="translate(684 281)">
+<rect class="card" width="296" height="128" rx="10"/>
+<text class="label" x="16" y="28">04   STRELKA2</text>
+<text class="num" x="16" y="60">3 590 801 строка VCF</text>
+<text x="16" y="87">935 662 со статусом PASS</text>
+<text class="note" x="16" y="110">Весь референс</text>
+</g>
+<path class="arrow" d="M683 345h-32"/>
+<g transform="translate(352 281)">
+<rect class="card" width="296" height="128" rx="10"/>
+<text class="label" x="16" y="28">05   RTG VCFEVAL</text>
+<text class="num" x="16" y="60">GIAB v4.2.1</text>
+<text x="16" y="87">648 870 интервалов</text>
+<text class="note" x="16" y="110">Хромосомы 1–22</text>
+</g>
+<path class="arrow" d="M351 345h-32"/>
+<g transform="translate(20 281)">
+<rect width="296" height="128" rx="10" fill="#d4eee7" stroke="#9cd4c8"/>
+<text class="label" x="16" y="28">06   F1 В ОБЛАСТИ ОЦЕНКИ</text>
+<text class="num" x="16" y="65">37,35 %</text><text x="133" y="65">Только PASS</text>
+<text class="num" x="16" y="101">66,11 %</text><text x="133" y="101">Все статусы</text>
+</g>
+</svg>

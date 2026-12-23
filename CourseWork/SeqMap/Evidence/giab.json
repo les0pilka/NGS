@@ -1,0 +1,471 @@
+{
+  "release": "GIAB HG001 v4.2.1 GRCh38 1–22",
+  "sample": "HG001",
+  "engine": "RTG Tools 3.13 vcfeval",
+  "truth_vcf_md5": "ec61d76ad725d808e3a9e1c8acec402a",
+  "GIAB_confident_BED_md5": "e1ea90c830f981d29a46043eb618e7bf",
+  "evaluation_bed_sha256": "dc3485e60447a3e863c34dfc063c3710ea5ed5efae50855c5197ba62538263b9",
+  "reference_match": {
+    "length": 2875001522,
+    "different_bases": 11144439,
+    "bed_bases": 2512291789,
+    "different_in_bed": 0,
+    "excluded_with_1000bp_flanks": 0,
+    "evaluation_bases": 2512291789
+  },
+  "primary_allele_length_limit_bp": 10000,
+  "results": {
+    "strelka_pass": {
+      "ALL": {
+        "truth_tp": 857708,
+        "query_tp": 857704,
+        "fp": 12570,
+        "fn": 2864303,
+        "precision": 0.985556273081811,
+        "recall": 0.23044209165421595,
+        "f1": 0.3735426882111124
+      },
+      "SNP": {
+        "truth_tp": 857700,
+        "query_tp": 857704,
+        "fp": 12570,
+        "fn": 2396652,
+        "precision": 0.985556273081811,
+        "recall": 0.26355477219428014,
+        "f1": 0.415892662256154
+      },
+      "INDEL": {
+        "truth_tp": 7,
+        "query_tp": 0,
+        "fp": 0,
+        "fn": 466609,
+        "precision": null,
+        "recall": 1.5001628748264097e-05,
+        "f1": null
+      },
+      "OTHER": {
+        "truth_tp": 1,
+        "query_tp": 0,
+        "fp": 0,
+        "fn": 1042,
+        "precision": null,
+        "recall": 0.0009587727708533077,
+        "f1": null
+      }
+    },
+    "strelka_all": {
+      "ALL": {
+        "truth_tp": 2297428,
+        "query_tp": 2297373,
+        "fp": 930480,
+        "fn": 1424583,
+        "precision": 0.7117340845447423,
+        "recall": 0.6172544895756622,
+        "f1": 0.661135945973098
+      },
+      "SNP": {
+        "truth_tp": 2297314,
+        "query_tp": 2297370,
+        "fp": 930415,
+        "fn": 957038,
+        "precision": 0.7117481492726436,
+        "recall": 0.7059205642167781,
+        "f1": 0.7088223790706393
+      },
+      "INDEL": {
+        "truth_tp": 106,
+        "query_tp": 3,
+        "fp": 65,
+        "fn": 466510,
+        "precision": 0.04411764705882353,
+        "recall": 0.00022716752104514205,
+        "f1": 0.00045200759600186487
+      },
+      "OTHER": {
+        "truth_tp": 8,
+        "query_tp": 0,
+        "fp": 0,
+        "fn": 1035,
+        "precision": null,
+        "recall": 0.007670182166826462,
+        "f1": null
+      }
+    }
+  },
+  "validation": {
+    "strelka_pass": {
+      "split_counts_match_rtg_summary": true,
+      "inclusive_has_no_length_exclusions": true,
+      "too_complex": [
+        {
+          "contig": "chr6",
+          "from": 29931991,
+          "to": 29933739,
+          "in_evaluation_bp": 0
+        },
+        {
+          "contig": "chr6",
+          "from": 31308193,
+          "to": 31311526,
+          "in_evaluation_bp": 0
+        },
+        {
+          "contig": "chr6",
+          "from": 31324398,
+          "to": 31326128,
+          "in_evaluation_bp": 0
+        },
+        {
+          "contig": "chr6",
+          "from": 31429219,
+          "to": 31429674,
+          "in_evaluation_bp": 0
+        },
+        {
+          "contig": "chr6",
+          "from": 32486309,
+          "to": 32486855,
+          "in_evaluation_bp": 0
+        },
+        {
+          "contig": "chr6",
+          "from": 32648270,
+          "to": 32651035,
+          "in_evaluation_bp": 0
+        },
+        {
+          "contig": "chr6",
+          "from": 32664657,
+          "to": 32664871,
+          "in_evaluation_bp": 0
+        }
+      ],
+      "same_counts_as_default": true,
+      "wall_seconds": 70.52,
+      "peak_rss_bytes": 4494200832
+    },
+    "strelka_all": {
+      "split_counts_match_rtg_summary": true,
+      "inclusive_has_no_length_exclusions": true,
+      "too_complex": [
+        {
+          "contig": "chr6",
+          "from": 29931991,
+          "to": 29933739,
+          "in_evaluation_bp": 0
+        },
+        {
+          "contig": "chr6",
+          "from": 31308193,
+          "to": 31311526,
+          "in_evaluation_bp": 0
+        },
+        {
+          "contig": "chr6",
+          "from": 31324398,
+          "to": 31326128,
+          "in_evaluation_bp": 0
+        },
+        {
+          "contig": "chr6",
+          "from": 31429219,
+          "to": 31429674,
+          "in_evaluation_bp": 0
+        },
+        {
+          "contig": "chr6",
+          "from": 32486309,
+          "to": 32486855,
+          "in_evaluation_bp": 0
+        },
+        {
+          "contig": "chr6",
+          "from": 32648270,
+          "to": 32651035,
+          "in_evaluation_bp": 0
+        },
+        {
+          "contig": "chr6",
+          "from": 32664657,
+          "to": 32664871,
+          "in_evaluation_bp": 0
+        }
+      ],
+      "same_counts_as_default": true,
+      "wall_seconds": 89.75,
+      "peak_rss_bytes": 4502917120
+    }
+  },
+  "reference": {
+    "bed": "HG001_GRCh38_1_22_v4.2.1_benchmark.bed",
+    "flank_bp": 1000,
+    "chromosomes": {
+      "chr1": {
+        "length": 248956422,
+        "source_md5": "6aef897c3d6ff0c78aff06ac189178dd",
+        "benchmark_md5": "6aef897c3d6ff0c78aff06ac189178dd",
+        "different_bases": 0,
+        "bed_bases": 211703594,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 211703594,
+        "accession": "NC_000001.11"
+      },
+      "chr2": {
+        "length": 242193529,
+        "source_md5": "f98db672eb0993dcfdabafe2a882905c",
+        "benchmark_md5": "f98db672eb0993dcfdabafe2a882905c",
+        "different_bases": 0,
+        "bed_bases": 224808825,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 224808825,
+        "accession": "NC_000002.12"
+      },
+      "chr3": {
+        "length": 198295559,
+        "source_md5": "76635a41ea913a405ded820447d067b0",
+        "benchmark_md5": "76635a41ea913a405ded820447d067b0",
+        "different_bases": 0,
+        "bed_bases": 186194341,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 186194341,
+        "accession": "NC_000003.12"
+      },
+      "chr4": {
+        "length": 190214555,
+        "source_md5": "3210fecf1eb92d5489da4346b3fddc6e",
+        "benchmark_md5": "3210fecf1eb92d5489da4346b3fddc6e",
+        "different_bases": 0,
+        "bed_bases": 178800825,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 178800825,
+        "accession": "NC_000004.12"
+      },
+      "chr5": {
+        "length": 181538259,
+        "source_md5": "f7f05fb7ceea78cbc32ce652c540ff2d",
+        "benchmark_md5": "a811b3dc9fe66af729dc0dddf7fa4f13",
+        "different_bases": 2282185,
+        "bed_bases": 168477390,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 168477390,
+        "accession": "NC_000005.10"
+      },
+      "chr6": {
+        "length": 170805979,
+        "source_md5": "5691468a67c7e7a7b5f2a3a683792c29",
+        "benchmark_md5": "5691468a67c7e7a7b5f2a3a683792c29",
+        "different_bases": 0,
+        "bed_bases": 160861849,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 160861849,
+        "accession": "NC_000006.12"
+      },
+      "chr7": {
+        "length": 159345973,
+        "source_md5": "cc044cc2256a1141212660fb07b6171e",
+        "benchmark_md5": "cc044cc2256a1141212660fb07b6171e",
+        "different_bases": 0,
+        "bed_bases": 143862784,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 143862784,
+        "accession": "NC_000007.14"
+      },
+      "chr8": {
+        "length": 145138636,
+        "source_md5": "c67955b5f7815a9a1edfaa15893d3616",
+        "benchmark_md5": "c67955b5f7815a9a1edfaa15893d3616",
+        "different_bases": 0,
+        "bed_bases": 134597348,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 134597348,
+        "accession": "NC_000008.11"
+      },
+      "chr9": {
+        "length": 138394717,
+        "source_md5": "6c198acf68b5af7b9d676dfdd531b5de",
+        "benchmark_md5": "6c198acf68b5af7b9d676dfdd531b5de",
+        "different_bases": 0,
+        "bed_bases": 105779895,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 105779895,
+        "accession": "NC_000009.12"
+      },
+      "chr10": {
+        "length": 133797422,
+        "source_md5": "c0eeee7acfdaf31b770a509bdaa6e51a",
+        "benchmark_md5": "c0eeee7acfdaf31b770a509bdaa6e51a",
+        "different_bases": 0,
+        "bed_bases": 123034659,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 123034659,
+        "accession": "NC_000010.11"
+      },
+      "chr11": {
+        "length": 135086622,
+        "source_md5": "1511375dc2dd1b633af8cf439ae90cec",
+        "benchmark_md5": "1511375dc2dd1b633af8cf439ae90cec",
+        "different_bases": 0,
+        "bed_bases": 122675034,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 122675034,
+        "accession": "NC_000011.10"
+      },
+      "chr12": {
+        "length": 133275309,
+        "source_md5": "96e414eace405d8c27a6d35ba19df56f",
+        "benchmark_md5": "96e414eace405d8c27a6d35ba19df56f",
+        "different_bases": 0,
+        "bed_bases": 123020263,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 123020263,
+        "accession": "NC_000012.12"
+      },
+      "chr13": {
+        "length": 114364328,
+        "source_md5": "a5437debe2ef9c9ef8f3ea2874ae1d82",
+        "benchmark_md5": "a5437debe2ef9c9ef8f3ea2874ae1d82",
+        "different_bases": 0,
+        "bed_bases": 91703053,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 91703053,
+        "accession": "NC_000013.11"
+      },
+      "chr14": {
+        "length": 107043718,
+        "source_md5": "acbd9552c059d9b403e75ed26c1ce5bc",
+        "benchmark_md5": "e0f0eecc3bcab6178c62b6211565c807",
+        "different_bases": 2050048,
+        "bed_bases": 82573831,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 82573831,
+        "accession": "NC_000014.9"
+      },
+      "chr15": {
+        "length": 101991189,
+        "source_md5": "f036bd11158407596ca6bf3581454706",
+        "benchmark_md5": "f036bd11158407596ca6bf3581454706",
+        "different_bases": 0,
+        "bed_bases": 74905424,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 74905424,
+        "accession": "NC_000015.10"
+      },
+      "chr16": {
+        "length": 90338345,
+        "source_md5": "db2d37c8b7d019caaf2dd64ba3a6f33a",
+        "benchmark_md5": "db2d37c8b7d019caaf2dd64ba3a6f33a",
+        "different_bases": 0,
+        "bed_bases": 71381686,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 71381686,
+        "accession": "NC_000016.10"
+      },
+      "chr17": {
+        "length": 83257441,
+        "source_md5": "f9a0fb01553adb183568e3eb9d8626db",
+        "benchmark_md5": "f9a0fb01553adb183568e3eb9d8626db",
+        "different_bases": 0,
+        "bed_bases": 71507586,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 71507586,
+        "accession": "NC_000017.11"
+      },
+      "chr18": {
+        "length": 80373285,
+        "source_md5": "11eeaa801f6b0e2e36a1138616b8ee9a",
+        "benchmark_md5": "11eeaa801f6b0e2e36a1138616b8ee9a",
+        "different_bases": 0,
+        "bed_bases": 70133302,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 70133302,
+        "accession": "NC_000018.10"
+      },
+      "chr19": {
+        "length": 58617616,
+        "source_md5": "b0eba2c7bb5c953d1e06a508b5e487de",
+        "benchmark_md5": "85f9f4fc152c58cb7913c06d6b98573a",
+        "different_bases": 2674361,
+        "bed_bases": 48756551,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 48756551,
+        "accession": "NC_000019.10"
+      },
+      "chr20": {
+        "length": 64444167,
+        "source_md5": "b18e6c531b0bd70e949a7fc20859cb01",
+        "benchmark_md5": "b18e6c531b0bd70e949a7fc20859cb01",
+        "different_bases": 0,
+        "bed_bases": 56000154,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 56000154,
+        "accession": "NC_000020.11"
+      },
+      "chr21": {
+        "length": 46709983,
+        "source_md5": "eefe014d35decf90afde7b37e9954554",
+        "benchmark_md5": "974dc7aec0b755b19f031418fdedf293",
+        "different_bases": 2050048,
+        "bed_bases": 31324488,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 31324488,
+        "accession": "NC_000021.9"
+      },
+      "chr22": {
+        "length": 50818468,
+        "source_md5": "1e99fda391b161380436bb74db8a68ba",
+        "benchmark_md5": "ac37ec46683600f808cdd41eac1d55cd",
+        "different_bases": 2087797,
+        "bed_bases": 30188907,
+        "different_in_bed": 0,
+        "excluded_with_1000bp_flanks": 0,
+        "evaluation_bases": 30188907,
+        "accession": "NC_000022.11"
+      }
+    }
+  },
+  "intervals_by_chromosome": {
+    "chr1": 56238,
+    "chr2": 51727,
+    "chr3": 40244,
+    "chr4": 36720,
+    "chr5": 37076,
+    "chr6": 35931,
+    "chr7": 43905,
+    "chr8": 28956,
+    "chr9": 32306,
+    "chr10": 33119,
+    "chr11": 30084,
+    "chr12": 29776,
+    "chr13": 20143,
+    "chr14": 18974,
+    "chr15": 24480,
+    "chr16": 27147,
+    "chr17": 27650,
+    "chr18": 14388,
+    "chr19": 25594,
+    "chr20": 13529,
+    "chr21": 8978,
+    "chr22": 11905
+  }
+}

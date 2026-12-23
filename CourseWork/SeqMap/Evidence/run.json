@@ -1,0 +1,57 @@
+{
+  "sample_id": "HG001",
+  "input_bams": 5,
+  "included_paired_fastq_sets": 27,
+  "input_alignment_records": 159586794,
+  "mapping_options": {
+    "mapper": "SeqMap",
+    "mismatches": 2,
+    "indels": 0
+  },
+  "caller": {
+    "name": "Strelka2",
+    "version": "2.9.10",
+    "mode": "germline whole genome",
+    "sample": "HG001",
+    "variant_records": 3590801,
+    "PASS_records": 935662
+  },
+  "variant_types_PASS": {
+    "SNP": 935660,
+    "INDEL": 2,
+    "OTHER": 0,
+    "MIXED": 0
+  },
+  "reference": {
+    "assembly": "GRCh38.p14",
+    "sha256": "df6e4918316e05a9cc1fd29c352841d3678b607d7a436819cd43371b52c814c0",
+    "file": "GCF_000001405.40_GRCh38.p14_genomic.fna"
+  },
+  "files": [
+    {
+      "path": "HG001.bam",
+      "bytes": 20099863757,
+      "sha256": "2dcd0644ecbd326064aa4c36e38bd6a9ffe3fb7bd083dfc312310a7dedb71eb1"
+    },
+    {
+      "path": "HG001.bam.bai",
+      "bytes": 8479016,
+      "sha256": "91ebe404c7b9730185bdce8b8f91aaef3cdc17a0654459818bbd8648c125b451"
+    },
+    {
+      "path": "HG001.variants.vcf.gz",
+      "bytes": 68198403,
+      "sha256": "a518c6184e21aeacfe5e3219d9ce20e1bd7cc9c2e2c1e5b9785770b11f470184"
+    },
+    {
+      "path": "HG001.variants.vcf.gz.tbi",
+      "bytes": 1518808,
+      "sha256": "98f7b69e80c682f4173eeb71d912c390bc20955d0d4f5d04bba78fe86f63aade"
+    },
+    {
+      "path": "reports/MultiQC/multiqc_report.html",
+      "bytes": 3447914,
+      "sha256": "fb445d151edf54ee968d8f131e0c3e9017eebf645d546929c85b11777b05a8a9"
+    }
+  ]
+}

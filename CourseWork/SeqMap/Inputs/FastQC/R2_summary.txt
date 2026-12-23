@@ -1,0 +1,11 @@
+PASS	Basic Statistics	U0a_CGATGT_L001_R2_001.fastq.gz
+PASS	Per base sequence quality	U0a_CGATGT_L001_R2_001.fastq.gz
+PASS	Per tile sequence quality	U0a_CGATGT_L001_R2_001.fastq.gz
+PASS	Per sequence quality scores	U0a_CGATGT_L001_R2_001.fastq.gz
+PASS	Per base sequence content	U0a_CGATGT_L001_R2_001.fastq.gz
+WARN	Per sequence GC content	U0a_CGATGT_L001_R2_001.fastq.gz
+PASS	Per base N content	U0a_CGATGT_L001_R2_001.fastq.gz
+PASS	Sequence Length Distribution	U0a_CGATGT_L001_R2_001.fastq.gz
+PASS	Sequence Duplication Levels	U0a_CGATGT_L001_R2_001.fastq.gz
+PASS	Overrepresented sequences	U0a_CGATGT_L001_R2_001.fastq.gz
+PASS	Adapter Content	U0a_CGATGT_L001_R2_001.fastq.gz

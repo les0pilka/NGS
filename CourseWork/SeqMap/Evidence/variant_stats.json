@@ -1,0 +1,752 @@
+{
+  "schema_version": "1.0",
+  "sample": "HG001",
+  "records": {
+    "all": 3590801,
+    "pass": 935662
+  },
+  "loci": {
+    "all": 3590801,
+    "pass": 935662
+  },
+  "types": {
+    "all": {
+      "SNP": 3590641,
+      "INDEL": 160,
+      "OTHER": 0,
+      "MIXED": 0
+    },
+    "pass": {
+      "SNP": 935660,
+      "INDEL": 2,
+      "OTHER": 0,
+      "MIXED": 0
+    }
+  },
+  "genotypes": {
+    "all": {
+      "hom_ref": 9,
+      "het": 2517596,
+      "hom_alt": 1073156,
+      "hap_ref": 2,
+      "hap_alt": 37,
+      "missing": 1,
+      "partial_missing": 0,
+      "other": 0
+    },
+    "pass": {
+      "hom_ref": 0,
+      "het": 258963,
+      "hom_alt": 676699,
+      "hap_ref": 0,
+      "hap_alt": 0,
+      "missing": 0,
+      "partial_missing": 0,
+      "other": 0
+    }
+  },
+  "raw_gt": {
+    "all": {
+      "0/1": 2510527,
+      "1/1": 1073156,
+      "1/2": 324,
+      "1": 37,
+      "0|1": 4392,
+      "1|0": 2267,
+      "0/2": 86,
+      ".": 1,
+      "0": 2,
+      "0/0": 9
+    },
+    "pass": {
+      "1/1": 676699,
+      "0/1": 257846,
+      "1/2": 239,
+      "1|0": 447,
+      "0|1": 431
+    }
+  },
+  "filters": {
+    "LowGQX;LowDepth;NoPassedVariantGTs": 370740,
+    "LowGQX;NoPassedVariantGTs": 2280953,
+    "PASS": 935662,
+    "LowDepth;NoPassedVariantGTs": 3397,
+    "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 37,
+    "SiteConflict;LowGQX;NoPassedVariantGTs": 3,
+    "LowGQX;HighDepth;NoPassedVariantGTs": 4,
+    "HighDepth;NoPassedVariantGTs": 5
+  },
+  "filter_flags": {
+    "NoPassedVariantGTs": 2655139,
+    "LowDepth": 374174,
+    "LowGQX": 2651737,
+    "PASS": 935662,
+    "SiteConflict": 40,
+    "HighDepth": 9
+  },
+  "records_containing": {
+    "all": {
+      "SNP": 3590641,
+      "INDEL": 160,
+      "OTHER": 0
+    },
+    "pass": {
+      "SNP": 935660,
+      "INDEL": 2,
+      "OTHER": 0
+    }
+  },
+  "per_contig": {
+    "NC_000001.11": {
+      "records": 279422,
+      "pass_records": 73716,
+      "loci": 279422,
+      "pass_loci": 73716,
+      "types": {
+        "all": {
+          "SNP": 279404,
+          "INDEL": 18,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 73715,
+          "INDEL": 1,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;LowDepth;NoPassedVariantGTs": 29138,
+        "LowGQX;NoPassedVariantGTs": 176350,
+        "PASS": 73716,
+        "LowDepth;NoPassedVariantGTs": 211,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 6,
+        "SiteConflict;LowGQX;NoPassedVariantGTs": 1
+      }
+    },
+    "NC_000002.12": {
+      "records": 299869,
+      "pass_records": 80961,
+      "loci": 299869,
+      "pass_loci": 80961,
+      "types": {
+        "all": {
+          "SNP": 299858,
+          "INDEL": 11,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 80961,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;LowDepth;NoPassedVariantGTs": 28867,
+        "LowGQX;NoPassedVariantGTs": 189794,
+        "PASS": 80961,
+        "LowDepth;NoPassedVariantGTs": 246,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 1
+      }
+    },
+    "NC_000003.12": {
+      "records": 249340,
+      "pass_records": 68702,
+      "loci": 249340,
+      "pass_loci": 68702,
+      "types": {
+        "all": {
+          "SNP": 249330,
+          "INDEL": 10,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 68702,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;NoPassedVariantGTs": 157034,
+        "PASS": 68702,
+        "LowGQX;LowDepth;NoPassedVariantGTs": 23393,
+        "LowDepth;NoPassedVariantGTs": 210,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 1
+      }
+    },
+    "NC_000004.12": {
+      "records": 254460,
+      "pass_records": 73846,
+      "loci": 254460,
+      "pass_loci": 73846,
+      "types": {
+        "all": {
+          "SNP": 254453,
+          "INDEL": 7,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 73846,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;LowDepth;NoPassedVariantGTs": 25909,
+        "LowGQX;NoPassedVariantGTs": 154459,
+        "PASS": 73846,
+        "LowDepth;NoPassedVariantGTs": 242,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 3,
+        "LowGQX;HighDepth;NoPassedVariantGTs": 1
+      }
+    },
+    "NC_000005.10": {
+      "records": 226210,
+      "pass_records": 57570,
+      "loci": 226210,
+      "pass_loci": 57570,
+      "types": {
+        "all": {
+          "SNP": 226200,
+          "INDEL": 10,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 57570,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;NoPassedVariantGTs": 147431,
+        "PASS": 57570,
+        "LowGQX;LowDepth;NoPassedVariantGTs": 21024,
+        "LowDepth;NoPassedVariantGTs": 183,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 2
+      }
+    },
+    "NC_000006.12": {
+      "records": 214450,
+      "pass_records": 56681,
+      "loci": 214450,
+      "pass_loci": 56681,
+      "types": {
+        "all": {
+          "SNP": 214440,
+          "INDEL": 10,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 56681,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;LowDepth;NoPassedVariantGTs": 20353,
+        "LowGQX;NoPassedVariantGTs": 137241,
+        "PASS": 56681,
+        "LowDepth;NoPassedVariantGTs": 173,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 2
+      }
+    },
+    "NC_000007.14": {
+      "records": 199646,
+      "pass_records": 50209,
+      "loci": 199646,
+      "pass_loci": 50209,
+      "types": {
+        "all": {
+          "SNP": 199638,
+          "INDEL": 8,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 50209,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;LowDepth;NoPassedVariantGTs": 21717,
+        "LowGQX;NoPassedVariantGTs": 127567,
+        "PASS": 50209,
+        "LowDepth;NoPassedVariantGTs": 151,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 2
+      }
+    },
+    "NC_000008.11": {
+      "records": 175033,
+      "pass_records": 45316,
+      "loci": 175033,
+      "pass_loci": 45316,
+      "types": {
+        "all": {
+          "SNP": 175026,
+          "INDEL": 7,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 45316,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;NoPassedVariantGTs": 112563,
+        "LowGQX;LowDepth;NoPassedVariantGTs": 17015,
+        "PASS": 45316,
+        "LowDepth;NoPassedVariantGTs": 138,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 1
+      }
+    },
+    "NC_000009.12": {
+      "records": 152318,
+      "pass_records": 39560,
+      "loci": 152318,
+      "pass_loci": 39560,
+      "types": {
+        "all": {
+          "SNP": 152317,
+          "INDEL": 1,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 39560,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;LowDepth;NoPassedVariantGTs": 16335,
+        "LowGQX;NoPassedVariantGTs": 96302,
+        "LowDepth;NoPassedVariantGTs": 120,
+        "PASS": 39560,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 1
+      }
+    },
+    "NC_000010.11": {
+      "records": 178553,
+      "pass_records": 46388,
+      "loci": 178553,
+      "pass_loci": 46388,
+      "types": {
+        "all": {
+          "SNP": 178546,
+          "INDEL": 7,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 46387,
+          "INDEL": 1,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;LowDepth;NoPassedVariantGTs": 18900,
+        "LowGQX;NoPassedVariantGTs": 113115,
+        "PASS": 46388,
+        "LowDepth;NoPassedVariantGTs": 147,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 3
+      }
+    },
+    "NC_000011.10": {
+      "records": 177468,
+      "pass_records": 47812,
+      "loci": 177468,
+      "pass_loci": 47812,
+      "types": {
+        "all": {
+          "SNP": 177458,
+          "INDEL": 10,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 47812,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;LowDepth;NoPassedVariantGTs": 19156,
+        "LowGQX;NoPassedVariantGTs": 110340,
+        "PASS": 47812,
+        "LowDepth;NoPassedVariantGTs": 159,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 1
+      }
+    },
+    "NC_000012.12": {
+      "records": 168181,
+      "pass_records": 44138,
+      "loci": 168181,
+      "pass_loci": 44138,
+      "types": {
+        "all": {
+          "SNP": 168173,
+          "INDEL": 8,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 44138,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;LowDepth;NoPassedVariantGTs": 17265,
+        "LowGQX;NoPassedVariantGTs": 106634,
+        "LowDepth;NoPassedVariantGTs": 143,
+        "PASS": 44138,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 1
+      }
+    },
+    "NC_000013.11": {
+      "records": 136872,
+      "pass_records": 41088,
+      "loci": 136872,
+      "pass_loci": 41088,
+      "types": {
+        "all": {
+          "SNP": 136864,
+          "INDEL": 8,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 41088,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;LowDepth;NoPassedVariantGTs": 14122,
+        "PASS": 41088,
+        "LowGQX;NoPassedVariantGTs": 81542,
+        "LowDepth;NoPassedVariantGTs": 117,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 2,
+        "SiteConflict;LowGQX;NoPassedVariantGTs": 1
+      }
+    },
+    "NC_000014.9": {
+      "records": 110234,
+      "pass_records": 28753,
+      "loci": 110234,
+      "pass_loci": 28753,
+      "types": {
+        "all": {
+          "SNP": 110228,
+          "INDEL": 6,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 28753,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;NoPassedVariantGTs": 70786,
+        "PASS": 28753,
+        "LowGQX;LowDepth;NoPassedVariantGTs": 10610,
+        "LowDepth;NoPassedVariantGTs": 82,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 3
+      }
+    },
+    "NC_000015.10": {
+      "records": 94242,
+      "pass_records": 25376,
+      "loci": 94242,
+      "pass_loci": 25376,
+      "types": {
+        "all": {
+          "SNP": 94235,
+          "INDEL": 7,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 25376,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;NoPassedVariantGTs": 58786,
+        "PASS": 25376,
+        "LowGQX;LowDepth;NoPassedVariantGTs": 9978,
+        "LowDepth;NoPassedVariantGTs": 100,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 2
+      }
+    },
+    "NC_000016.10": {
+      "records": 99847,
+      "pass_records": 23797,
+      "loci": 99847,
+      "pass_loci": 23797,
+      "types": {
+        "all": {
+          "SNP": 99841,
+          "INDEL": 6,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 23797,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;NoPassedVariantGTs": 63949,
+        "LowGQX;LowDepth;NoPassedVariantGTs": 11991,
+        "PASS": 23797,
+        "LowDepth;NoPassedVariantGTs": 102,
+        "LowGQX;HighDepth;NoPassedVariantGTs": 2,
+        "HighDepth;NoPassedVariantGTs": 5,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 1
+      }
+    },
+    "NC_000017.11": {
+      "records": 89589,
+      "pass_records": 21416,
+      "loci": 89589,
+      "pass_loci": 21416,
+      "types": {
+        "all": {
+          "SNP": 89584,
+          "INDEL": 5,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 21416,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;LowDepth;NoPassedVariantGTs": 11188,
+        "LowGQX;NoPassedVariantGTs": 56882,
+        "PASS": 21416,
+        "LowDepth;NoPassedVariantGTs": 103
+      }
+    },
+    "NC_000018.10": {
+      "records": 102941,
+      "pass_records": 28057,
+      "loci": 102941,
+      "pass_loci": 28057,
+      "types": {
+        "all": {
+          "SNP": 102936,
+          "INDEL": 5,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 28057,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;NoPassedVariantGTs": 64034,
+        "PASS": 28057,
+        "LowGQX;LowDepth;NoPassedVariantGTs": 10764,
+        "LowDepth;NoPassedVariantGTs": 83,
+        "SiteConflict;LowGQX;NoPassedVariantGTs": 1,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 2
+      }
+    },
+    "NC_000019.10": {
+      "records": 71637,
+      "pass_records": 12613,
+      "loci": 71637,
+      "pass_loci": 12613,
+      "types": {
+        "all": {
+          "SNP": 71632,
+          "INDEL": 5,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 12613,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;LowDepth;NoPassedVariantGTs": 10119,
+        "LowGQX;NoPassedVariantGTs": 48604,
+        "PASS": 12613,
+        "LowDepth;NoPassedVariantGTs": 299,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 2
+      }
+    },
+    "NC_000020.11": {
+      "records": 82262,
+      "pass_records": 19203,
+      "loci": 82262,
+      "pass_loci": 19203,
+      "types": {
+        "all": {
+          "SNP": 82261,
+          "INDEL": 1,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 19203,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;LowDepth;NoPassedVariantGTs": 8732,
+        "LowGQX;NoPassedVariantGTs": 54250,
+        "PASS": 19203,
+        "LowDepth;NoPassedVariantGTs": 76,
+        "SiteConflict;LowGQX;LowDepth;NoPassedVariantGTs": 1
+      }
+    },
+    "NC_000021.9": {
+      "records": 46621,
+      "pass_records": 11295,
+      "loci": 46621,
+      "pass_loci": 11295,
+      "types": {
+        "all": {
+          "SNP": 46619,
+          "INDEL": 2,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 11295,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;LowDepth;NoPassedVariantGTs": 5697,
+        "LowGQX;NoPassedVariantGTs": 29595,
+        "PASS": 11295,
+        "LowGQX;HighDepth;NoPassedVariantGTs": 1,
+        "LowDepth;NoPassedVariantGTs": 33
+      }
+    },
+    "NC_000022.11": {
+      "records": 45962,
+      "pass_records": 7997,
+      "loci": 45962,
+      "pass_loci": 7997,
+      "types": {
+        "all": {
+          "SNP": 45959,
+          "INDEL": 3,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 7997,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;NoPassedVariantGTs": 32079,
+        "LowGQX;LowDepth;NoPassedVariantGTs": 5701,
+        "PASS": 7997,
+        "LowDepth;NoPassedVariantGTs": 185
+      }
+    },
+    "NC_000023.11": {
+      "records": 135602,
+      "pass_records": 31167,
+      "loci": 135602,
+      "pass_loci": 31167,
+      "types": {
+        "all": {
+          "SNP": 135597,
+          "INDEL": 5,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 31167,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;LowDepth;NoPassedVariantGTs": 12733,
+        "LowGQX;NoPassedVariantGTs": 91610,
+        "PASS": 31167,
+        "LowDepth;NoPassedVariantGTs": 92
+      }
+    },
+    "NC_000024.10": {
+      "records": 42,
+      "pass_records": 1,
+      "loci": 42,
+      "pass_loci": 1,
+      "types": {
+        "all": {
+          "SNP": 42,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        },
+        "pass": {
+          "SNP": 1,
+          "INDEL": 0,
+          "OTHER": 0,
+          "MIXED": 0
+        }
+      },
+      "filters": {
+        "LowGQX;LowDepth;NoPassedVariantGTs": 33,
+        "PASS": 1,
+        "LowGQX;NoPassedVariantGTs": 6,
+        "LowDepth;NoPassedVariantGTs": 2
+      }
+    }
+  },
+  "input_vcf": "HG001.variants.vcf.gz"
+}

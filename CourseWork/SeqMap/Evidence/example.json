@@ -1,0 +1,328 @@
+{
+  "analysis": {
+    "analyzer_version": "0.1.0",
+    "completeness": "partial",
+    "metrics": [
+      {
+        "read": "R1",
+        "name": "filename",
+        "value": "U0a_CGATGT_L001_R1_001.fastq.gz",
+        "unit": "text"
+      },
+      {
+        "read": "R1",
+        "name": "total_sequences",
+        "value": 4000000,
+        "unit": "count"
+      },
+      {
+        "read": "R1",
+        "name": "gc_percent",
+        "value": 39.0,
+        "unit": "%"
+      },
+      {
+        "read": "R1",
+        "name": "min_length",
+        "value": 148,
+        "unit": "nt"
+      },
+      {
+        "read": "R1",
+        "name": "max_length",
+        "value": 148,
+        "unit": "nt"
+      },
+      {
+        "read": "R1",
+        "name": "position_weighted_mean_q",
+        "value": 36.26397179222973,
+        "unit": "Phred"
+      },
+      {
+        "read": "R1",
+        "name": "minimum_median_q",
+        "value": 34.0,
+        "unit": "Phred"
+      },
+      {
+        "read": "R1",
+        "name": "minimum_q1",
+        "value": 31.0,
+        "unit": "Phred"
+      },
+      {
+        "read": "R1",
+        "name": "minimum_p10",
+        "value": 29.25,
+        "unit": "Phred"
+      },
+      {
+        "read": "R1",
+        "name": "max_single_adapter_percent",
+        "value": 0.23365,
+        "unit": "%"
+      },
+      {
+        "read": "R2",
+        "name": "filename",
+        "value": "U0a_CGATGT_L001_R2_001.fastq.gz",
+        "unit": "text"
+      },
+      {
+        "read": "R2",
+        "name": "total_sequences",
+        "value": 4000000,
+        "unit": "count"
+      },
+      {
+        "read": "R2",
+        "name": "gc_percent",
+        "value": 39.0,
+        "unit": "%"
+      },
+      {
+        "read": "R2",
+        "name": "min_length",
+        "value": 148,
+        "unit": "nt"
+      },
+      {
+        "read": "R2",
+        "name": "max_length",
+        "value": 148,
+        "unit": "nt"
+      },
+      {
+        "read": "R2",
+        "name": "position_weighted_mean_q",
+        "value": 34.418360528716214,
+        "unit": "Phred"
+      },
+      {
+        "read": "R2",
+        "name": "minimum_median_q",
+        "value": 33.0,
+        "unit": "Phred"
+      },
+      {
+        "read": "R2",
+        "name": "minimum_q1",
+        "value": 31.0,
+        "unit": "Phred"
+      },
+      {
+        "read": "R2",
+        "name": "minimum_p10",
+        "value": 20.25,
+        "unit": "Phred"
+      },
+      {
+        "read": "R2",
+        "name": "max_single_adapter_percent",
+        "value": 0.27242500000000003,
+        "unit": "%"
+      }
+    ],
+    "preprocessing_plan": {
+      "decision": "NOT_INDICATED",
+      "pipeline_readiness": "caution",
+      "rationale": "По доступным показателям существенных показаний к триммированию не выявлено.",
+      "actions": [
+        {
+          "type": "ADAPTER_TRIMMING",
+          "target_reads": [
+            "R1",
+            "R2"
+          ],
+          "disposition": "not_indicated",
+          "execution_ready": false
+        },
+        {
+          "type": "QUALITY_TRIMMING",
+          "target_reads": [
+            "R1",
+            "R2"
+          ],
+          "disposition": "not_indicated",
+          "execution_ready": false
+        },
+        {
+          "type": "N_FILTERING",
+          "target_reads": [
+            "R1",
+            "R2"
+          ],
+          "disposition": "not_indicated",
+          "execution_ready": false
+        },
+        {
+          "type": "INVESTIGATION",
+          "target_reads": [
+            "R1"
+          ],
+          "disposition": "consider",
+          "execution_ready": false
+        },
+        {
+          "type": "INVESTIGATION",
+          "target_reads": [
+            "R1"
+          ],
+          "disposition": "consider",
+          "execution_ready": false
+        },
+        {
+          "type": "INVESTIGATION",
+          "target_reads": [
+            "R2"
+          ],
+          "disposition": "consider",
+          "execution_ready": false
+        },
+        {
+          "type": "INVESTIGATION",
+          "target_reads": [
+            "R2"
+          ],
+          "disposition": "consider",
+          "execution_ready": false
+        },
+        {
+          "type": "NO_ACTION",
+          "target_reads": [
+            "R1",
+            "R2"
+          ],
+          "disposition": "recommended",
+          "execution_ready": false
+        }
+      ]
+    }
+  },
+  "native": {
+    "status": "succeeded",
+    "selection": {
+      "bases": [
+        592000000,
+        592000000
+      ],
+      "pairs": 4000000,
+      "phred_above_70": 0,
+      "reads": 8000000,
+      "requested_pairs": null,
+      "sampling": "all synchronized pairs"
+    },
+    "reference_sha256": "df6e4918316e05a9cc1fd29c352841d3678b607d7a436819cd43371b52c814c0",
+    "prototype_version": "0.4.0-prototype",
+    "frozen_input_sha256": {
+      "inputs/R1.fa": "bcddf35edb9042aecda424c70ff1585f31f9a72109bd5af44b5066ca8e34ffed",
+      "inputs/R1.fastq": "e1b05137af6669f83c86623048cd5e504d1c6d22abb9451b0e0941a646f07d13",
+      "inputs/R2.fa": "3c7555c74f7fbb45a6712af84c239b8e0756a2088f2cc1e3f85e7fa6b7e6f06d",
+      "inputs/R2.fastq": "fd1ef561aec31331cdf4738487ad6d3544db16d59d7bebd27f7385cb80f9aa62"
+    },
+    "artifacts": {
+      "R1.eland": {
+        "bytes": 948927532,
+        "sha256": "4248419f4c7e007364fb445e08bbaccdd973c9bf8eb89095b8a84f406e32729c"
+      },
+      "R2.eland": {
+        "bytes": 933280213,
+        "sha256": "b51e59d67fa23f1453245e096a087ca489021eaf3450ff07ce8e84a5914e1a35"
+      },
+      "alignments.bam": {
+        "bytes": 1210342948,
+        "sha256": "e029a73859a78e14e629014209057d8ef2b029a83d79f09cf5f810c7f0ec3f99"
+      },
+      "alignments.bam.bai": {
+        "bytes": 2286576,
+        "sha256": "b4453db7c2664f5a81fa4f8607ab1f6a82029b40fbc3464aa169c4300dfdcd3c"
+      }
+    },
+    "alignments": {
+      "R1": {
+        "ambiguous_bases": 6199,
+        "ambiguous_best": 345474,
+        "ambiguous_reference_bases": 7,
+        "boundary_truncated": 1,
+        "no_match": 326543,
+        "unique_best": 3321776
+      },
+      "R2": {
+        "ambiguous_bases": 558,
+        "ambiguous_best": 314633,
+        "ambiguous_reference_bases": 5,
+        "no_match": 552347,
+        "unique_best": 3132457
+      },
+      "eland_records": 8000000,
+      "fragment_model": {
+        "calibrated_mapping_confidence": false,
+        "mad": 98.0,
+        "maximum": 1429,
+        "median": 558.0,
+        "minimum": 1,
+        "minimum_observations": 100,
+        "observations": 2929228,
+        "policy": "fr-median-6scaledmad-v1",
+        "supported": true
+      },
+      "native_match_count": 198839725
+    },
+    "mapq_calibrated": false,
+    "mapq_histogram": {
+      "0": 8000000
+    },
+    "settings": {
+      "all_pairs": true,
+      "mismatches": 2,
+      "indels": 0
+    },
+    "verification": {
+      "full_decode": true,
+      "mapped_records": 6454233,
+      "paired_records": 8000000,
+      "proper_pair_records": 5854514,
+      "mapq_ge_20": 0
+    }
+  },
+  "calibrated": {
+    "status": "succeeded",
+    "source_bam_sha256": "e029a73859a78e14e629014209057d8ef2b029a83d79f09cf5f810c7f0ec3f99",
+    "bam_sha256": "b35311124a2d273456fa24aa614fb97327dffb33778f2dd901c78a023f7b80fa",
+    "bai_sha256": "12d00f237d3c19fc63da125d66a28554801793d0aa2a180c3eb3d376a97a277d",
+    "reference_sha256": "df6e4918316e05a9cc1fd29c352841d3678b607d7a436819cd43371b52c814c0",
+    "model_sha256": "bd98579e50cdc86a83cb670e9941529b926632de20b64897785441cd2adcd872",
+    "policy": "seqmap-grch38-pe148-truth-v1",
+    "scores": {
+      "clean_0": 30,
+      "clean_1": 20,
+      "clean_2": 10,
+      "competing": 10
+    },
+    "strata": {
+      "clean_0": 4768478,
+      "clean_1": 728419,
+      "clean_2": 138669,
+      "competing": 117660,
+      "unsupported": 2246774
+    },
+    "mapq_histogram": {
+      "0": 2246774,
+      "10": 256329,
+      "20": 728419,
+      "30": 4768478
+    },
+    "mapped_mapq_histogram": {
+      "0": 701007,
+      "10": 256329,
+      "20": 728419,
+      "30": 4768478
+    },
+    "verified": {
+      "mapped_ge20": 5496897,
+      "proper_primary_passing_qc_ge20": 5496897,
+      "records": 8000000
+    }
+  }
+}

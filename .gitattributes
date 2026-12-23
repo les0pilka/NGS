@@ -7,3 +7,12 @@ CourseWork/*/HG001.variants.vcf.gz filter=lfs diff=lfs merge=lfs -text
 multiqc_report.html -text
 # Preserve the exact release bytes on checkout, including scripts and fixtures.
 Soft/NGSMe/** -text
+# Keep the raw report tables and checksum manifests byte-identical on checkout.
+CourseWork/SeqMap/Evidence/** -text
+CourseWork/SeqMap/Inputs/** -text
+CourseWork/SeqMap/Benchmark/** -text
+CourseWork/SeqMap/Qualimap/** -text
+CourseWork/SeqMap/report.html -text
+CourseWork/SeqMap/Report/workflow.svg -text
+# SAMtools flagstat JSON contains trailing spaces in the original hashed output.
+CourseWork/SeqMap/Evidence/flagstat.json whitespace=-blank-at-eol
